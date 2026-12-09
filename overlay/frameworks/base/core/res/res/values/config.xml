@@ -647,8 +647,12 @@
         <item>com.android.settings</item>
     </string-array>
 
-    <!-- Whether or not to enable the lock screen entry point for the QR code scanner. -->
-   <bool name="config_enableQrCodeScannerOnLockScreen">false</bool>
+    <!-- Allow Google Play services to configure DeviceConfig on GApps builds. -->
+    <string name="config_deviceConfiguratorPackageName" translatable="false">com.google.android.gms</string>
+
+    <!-- Enable the lock-screen QR scanner and use Camera Go when it is installed. -->
+    <bool name="config_enableQrCodeScannerOnLockScreen">true</bool>
+    <string name="config_defaultQrCodeComponent" translatable="false">com.google.android.apps.cameralite/.capture.CaptureActivity</string>
 
     <!-- Bound the overview list on this 3 GiB device; old tasks remain available
          to the system but are not all rendered in SystemUI at once. -->
