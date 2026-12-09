@@ -545,6 +545,15 @@ function sdm660_sched_schedutil_dcvs() {
 target=`getprop ro.board.platform`
 
 function configure_zram_parameters() {
+    # markw enables zram from fstab during post-fs-data.  Qualcomm's generic
+    # routine runs later and cannot change comp_algorithm or disksize after
+    # swapon (the kernel returns EBUSY).  Keep this routine only as a fallback
+    # if the early fs_mgr setup failed.
+    if grep -q "zram0" /proc/swaps; then
+        echo 0 > /proc/sys/vm/page-cluster
+        return
+    fi
+
     MemTotalStr=`cat /proc/meminfo | grep MemTotal`
     MemTotal=${MemTotalStr:16:8}
 

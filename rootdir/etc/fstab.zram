@@ -1,7 +1,7 @@
 # ZRAM swap for 3GB LPDDR3 / eMMC, kernel 4.9
 #
 # zramsize is in bytes (1.5 GiB). max_comp_streams is passed through the
-# fs_mgr zram option instead of a sysfs write so it is applied before
-# swapon, in the same way other msm8953 devices do it.
+# fs_mgr zram option so it is applied before swapon.  Use Qualcomm's high
+# zram priority; this also keeps the post-boot fallback configuration aligned.
 # Kernel 4.9 has no zram writeback, so zram_backingdev_size is not set.
-/dev/block/zram0 none swap defaults zramsize=1610612736,max_comp_streams=4,swapprio=10
+/dev/block/zram0 none swap defaults zramsize=1610612736,max_comp_streams=4,swapprio=32758

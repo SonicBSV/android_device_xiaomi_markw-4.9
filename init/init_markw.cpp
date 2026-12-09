@@ -109,19 +109,6 @@ static void load_lmk_properties() {
     property_override("ro.lmk.log_stats", "false");
 }
 
-static void load_zram_properties() {
-    /*
-     * ZRAM для 3GB + eMMC, ядро 4.9
-     * lz4 — единственный разумный выбор на A53 (zstd слишком тяжёл)
-     * В 4.9 НЕТ zram writeback, поэтому writeback-свойства не задаём.
-     */
-    property_override("vendor.zram.size", "1610612736");
-    property_override("vendor.zram.streams", "4");
-    property_override("vendor.zram.swappiness", "100");
-    property_override("vendor.zram.comp_algorithm", "lz4");
-    property_override("vendor.zram.enabled", "true");
-}
-
 static void load_performance_properties() {
     property_override("debug.sf.disable_backpressure", "0");
     property_override("debug.sf.enable_gl_backpressure", "1");
@@ -137,7 +124,6 @@ void vendor_load_properties() {
 
     load_dalvik_properties();
     load_lmk_properties();
-    load_zram_properties();
     load_performance_properties();
 
     ALOGI("markw: vendor properties loaded");

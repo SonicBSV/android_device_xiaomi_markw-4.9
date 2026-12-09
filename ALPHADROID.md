@@ -25,12 +25,13 @@ Source of the extra work: `SonicBSV/android_device_xiaomi_markw-4.9` branch
 | `BoardConfig.mk` | `RELAX_USES_LIBRARY_CHECK := true` (same as fog/mojito on alpha-13). |
 | `device.mk` | dropped the forced `ro.adb.secure=0 / ro.debuggable=1 / persist.service.*` block (AlphaDroid `config/alpha.mk` owns it per build variant); `audio_policy_volumes.xml` now ships from `configs/audio/` like surya; added `fstab.zram` module; added `ro.oem_unlock_supported=1`; added GMS privapp permissions copy to `product/etc/permissions`. |
 | `rootdir/Android.mk` | new `fstab.zram` prebuilt. |
-| `rootdir/etc/fstab.zram` | new: zram0 1.5 GiB, `lz4` + 4 streams via fs_mgr options (`zramsize`, `max_comp_streams`, `swapprio`) instead of sysfs writes — kernel 4.9 has no zram writeback, so no `zram_backingdev_size`. |
-| `rootdir/etc/init.qcom.rc` | `swapon_all /vendor/etc/fstab.zram` in `on post-fs-data`. |
+| `rootdir/etc/fstab.zram` | new: zram0 1.5 GiB, 4 streams via fs_mgr (`zramsize`, `max_comp_streams`) and Qualcomm priority 32758 — kernel 4.9 has no zram writeback, so no `zram_backingdev_size`. |
+| `rootdir/etc/init.qcom.rc` | sets `lz4` and `vm.page-cluster=0` before `swapon_all /vendor/etc/fstab.zram`, then sets `vm.swappiness=100`, all in `on post-fs-data`. |
+| `rootdir/etc/init.qcom.post_boot.sh` | Qualcomm's generic zram routine now detects an already-active zram0 and does not attempt a second `disksize`/`mkswap`/`swapon`; the original path remains as fallback if early fs_mgr setup fails. |
 | `configs/audio/audio_policy_volumes.xml` | new (from 22.2), device-owned instead of `frameworks/av`. |
 | `configs/privapp-permission/privapp-permissions-gms.xml` | new (from 22.2), only active on GApps builds. |
 | `overlay/frameworks/base/core/res/res/values/config.xml` | Android 13 brightness floats fixed to the normalized 0.0–1.0 range; markw sensor debounce/warm-up values restored from 22.2; the pinner list and visible recents are capped for 3 GiB RAM. The existing markw panel calibration is retained. GMS is selected as the DeviceConfig provider and Camera Go as the lock-screen QR scanner for GApps builds. |
-| `init/init_markw.cpp` | rewritten as in 22.2: PSI probe for LMKD with minfree fallback, dalvik heap 384m/192m, zram props, sf/skia props. |
+| `init/init_markw.cpp` | rewritten as in 22.2: PSI probe for LMKD with minfree fallback, dalvik heap 384m/192m and sf/skia props. Unused `vendor.zram.*` properties were removed; zram has a single real configuration path through init/fs_mgr. |
 | `init/Android.bp` | `liblog` in `shared_libs` (the new source logs with `ALOGI`/`ALOGW`). |
 | `camera/.../mm_camera_shim.h`, `mm_camera_interface.c` | `extern` declaration + single definition (`-fno-common` clang fix). |
 | `camera/.../mm_camera.h` | `THREAD_NAME_SIZE 16`. |
