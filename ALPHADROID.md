@@ -25,7 +25,6 @@ Source of the extra work: `SonicBSV/android_device_xiaomi_markw-4.9` branch
 | `BoardConfig.mk` | `RELAX_USES_LIBRARY_CHECK := true` (same as fog/mojito on alpha-13). |
 | `device.mk` | dropped the forced `ro.adb.secure=0 / ro.debuggable=1 / persist.service.*` block (AlphaDroid `config/alpha.mk` owns it per build variant); `audio_policy_volumes.xml` now ships from `configs/audio/` like surya; added `fstab.zram` module; added `ro.oem_unlock_supported=1`; added GMS privapp permissions copy to `product/etc/permissions`. |
 | `rootdir/Android.mk` | new `fstab.zram` prebuilt. |
-| `rootdir/etc/fstab.qcom` | FBE flag removed from both `/data` entries as a compatibility workaround for the legacy eMMC/FBE boot failure; a real Format Data is required when switching to this layout. This trades away at-rest userdata encryption and should be revisited after bring-up. |
 | `rootdir/etc/fstab.zram` | new: zram0 1.5 GiB, 4 streams via fs_mgr (`zramsize`, `max_comp_streams`) and Qualcomm priority 32758 — kernel 4.9 has no zram writeback, so no `zram_backingdev_size`. |
 | `rootdir/etc/init.qcom.rc` | sets `lz4` and `vm.page-cluster=0` before `swapon_all /vendor/etc/fstab.zram`, then sets `vm.swappiness=100`, all in `on post-fs-data`. |
 | `rootdir/etc/init.qcom.post_boot.sh` | Qualcomm's generic zram routine now detects an already-active zram0 and does not attempt a second `disksize`/`mkswap`/`swapon`; the original path remains as fallback if early fs_mgr setup fails. |
