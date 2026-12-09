@@ -29,6 +29,7 @@ Source of the extra work: `SonicBSV/android_device_xiaomi_markw-4.9` branch
 | `rootdir/etc/init.qcom.rc` | `swapon_all /vendor/etc/fstab.zram` in `on post-fs-data`. |
 | `configs/audio/audio_policy_volumes.xml` | new (from 22.2), device-owned instead of `frameworks/av`. |
 | `configs/privapp-permission/privapp-permissions-gms.xml` | new (from 22.2), only active on GApps builds. |
+| `overlay/frameworks/base/core/res/res/values/config.xml` | Android 13 brightness floats fixed to the normalized 0.0–1.0 range; markw sensor debounce/warm-up values restored from 22.2; the pinner list and visible recents are capped for 3 GiB RAM. The existing markw panel calibration is retained. |
 | `init/init_markw.cpp` | rewritten as in 22.2: PSI probe for LMKD with minfree fallback, dalvik heap 384m/192m, zram props, sf/skia props. |
 | `init/Android.bp` | `liblog` in `shared_libs` (the new source logs with `ALOGI`/`ALOGW`). |
 | `camera/.../mm_camera_shim.h`, `mm_camera_interface.c` | `extern` declaration + single definition (`-fno-common` clang fix). |

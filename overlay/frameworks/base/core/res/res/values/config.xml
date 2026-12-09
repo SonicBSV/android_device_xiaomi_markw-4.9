@@ -21,11 +21,21 @@
          Software implementation will be used if config_hardware_auto_brightness_available is not set -->
     <bool name="config_automatic_brightness_available">true</bool>
 
+    <!-- Skip the initial ramp when restoring the last active brightness at screen-on. -->
+    <bool name="config_skipScreenOnBrightnessRamp">true</bool>
+
+    <!-- Limit the user adjustment curve so small slider changes do not produce large jumps. -->
+    <fraction name="config_autoBrightnessAdjustmentMaxGamma">200%</fraction>
+
+    <!-- The markw light sensor needs a short settling time after it is enabled. -->
+    <integer name="config_lightSensorWarmupTime">200</integer>
+
     <!-- Stability requirements in milliseconds for accepting a new brightness level.  This is used
          for debouncing the light sensor.  Different constants are used to debounce the light sensor
          when adapting to brighter or darker environments.  This parameter controls how quickly
          brightness changes occur in response to an observed change in light level that exceeds the
          hysteresis threshold. -->
+    <integer name="config_autoBrightnessBrighteningLightDebounce">1500</integer>
     <integer name="config_autoBrightnessDarkeningLightDebounce">4000</integer>
 
     <!-- Array of light sensor LUX values to define our levels for auto backlight brightness support.
@@ -237,9 +247,13 @@
         <item>478.5</item>
     </array>
 
-    <!-- Minimum screen brightness setting allowed by the power manager.
-         The user is forbidden from setting the brightness below this level. -->
-    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">1.0</item>
+    <!-- Brightness settings use the Android 13 normalized 0.0-1.0 range.  Keep the
+         deprecated integer minimum in sync for consumers that still use it. -->
+    <integer name="config_screenBrightnessSettingMinimum">1</integer>
+    <item name="config_screenBrightnessSettingMinimumFloat" format="float" type="dimen">0.004</item>
+    <item name="config_screenBrightnessSettingMaximumFloat" format="float" type="dimen">1.0</item>
+    <item name="config_screenBrightnessSettingDefaultFloat" format="float" type="dimen">0.4</item>
+    <item name="config_screenBrightnessDozeFloat" format="float" type="dimen">0.067</item>
 
     <!-- Is the notification LED intrusive? Used to decide if there should be a disable option -->
     <bool name="config_intrusiveNotificationLed">true</bool>
@@ -458,7 +472,8 @@
     in hardware. -->
     <bool name="config_setColorTransformAccelerated">true</bool>
 
-    <!-- Default list of files pinned by the Pinner Service -->
+    <!-- Keep the pinner set small on this 3 GiB device.  Pinning every 32/64-bit
+         graphics library wastes memory and increases pressure on LMKD. -->
     <string-array translatable="false" name="config_defaultPinnerServiceFiles">
         <item>"/system/framework/framework.jar"</item>
         <item>"/system/framework/services.jar"</item>
@@ -466,44 +481,6 @@
         <item>"/apex/com.android.art/javalib/core-libart.jar"</item>
         <item>"/system_ext/priv-app/SystemUI/SystemUI.apk"</item>
         <item>"/system/bin/surfaceflinger"</item>
-        <item>"/system/lib/libEGL.so"</item>
-        <item>"/system/lib/libGLESv1_CM.so"</item>
-        <item>"/system/lib/libGLESv2.so"</item>
-        <item>"/system/lib/libGLESv3.so"</item>
-        <item>"/system/lib/libgui.so"</item>
-        <item>"/system/lib/libhwui.so"</item>
-        <item>"/system/lib/libui.so"</item>
-        <item>"/system/lib/libvulkan.so"</item>
-        <item>"/system/lib64/libEGL.so"</item>
-        <item>"/system/lib64/libGLESv1_CM.so"</item>
-        <item>"/system/lib64/libGLESv2.so"</item>
-        <item>"/system/lib64/libGLESv3.so"</item>
-        <item>"/system/lib64/libgui.so"</item>
-        <item>"/system/lib64/libhwui.so"</item>
-        <item>"/system/lib64/libui.so"</item>
-        <item>"/system/lib64/libvulkan.so"</item>
-        <item>"/vendor/lib/egl/eglSubDriverAndroid.so"</item>
-        <item>"/vendor/lib/egl/libEGL_adreno.so"</item>
-        <item>"/vendor/lib/egl/libGLESv1_CM_adreno.so"</item>
-        <item>"/vendor/lib/egl/libGLESv2_adreno.so"</item>
-        <item>"/vendor/lib/hw/vulkan.adreno.so"</item>
-        <item>"/vendor/lib/libCB.so"</item>
-        <item>"/vendor/lib/libOpenCL.so"</item>
-        <item>"/vendor/lib/libadreno_app_profiles.so"</item>
-        <item>"/vendor/lib/libadreno_utils.so"</item>
-        <item>"/vendor/lib/libgsl.so"</item>
-        <item>"/vendor/lib/libllvm-glnext.so"</item>
-        <item>"/vendor/lib64/egl/eglSubDriverAndroid.so"</item>
-        <item>"/vendor/lib64/egl/libEGL_adreno.so"</item>
-        <item>"/vendor/lib64/egl/libGLESv1_CM_adreno.so"</item>
-        <item>"/vendor/lib64/egl/libGLESv2_adreno.so"</item>
-        <item>"/vendor/lib64/hw/vulkan.adreno.so"</item>
-        <item>"/vendor/lib64/libCB.so"</item>
-        <item>"/vendor/lib64/libOpenCL.so"</item>
-        <item>"/vendor/lib64/libadreno_app_profiles.so"</item>
-        <item>"/vendor/lib64/libadreno_utils.so"</item>
-        <item>"/vendor/lib64/libgsl.so"</item>
-        <item>"/vendor/lib64/libllvm-glnext.so"</item>
     </string-array>
 
     <!-- Should the pinner service pin the Home application? -->
@@ -672,6 +649,10 @@
 
     <!-- Whether or not to enable the lock screen entry point for the QR code scanner. -->
    <bool name="config_enableQrCodeScannerOnLockScreen">false</bool>
+
+    <!-- Bound the overview list on this 3 GiB device; old tasks remain available
+         to the system but are not all rendered in SystemUI at once. -->
+    <integer name="config_maxNumVisibleRecentTasks">12</integer>
 
     <!-- Feature flag to store TaskSnapshot in 16 bit pixel format to save memory. -->
     <bool name="config_use16BitTaskSnapshotPixelFormat">true</bool>
