@@ -39,3 +39,36 @@ LED | Yes (Awinic AW2013)
 Release Date | November 2016
 
 ![Xiaomi Redmi 4 Prime](https://ixbt.online/live/images/original/00/00/07/2016/12/23/ed26fbbef4.jpg "Xiaomi Redmi 4 Prime")
+
+Building for AlphaDroid (alpha-13, Android 13)
+------------------------------------------------
+
+This tree targets the `alpha-13` branch of
+[AlphaDroid-Project](https://github.com/AlphaDroid-Project/manifest), which is
+LineageOS 20.0 plus Alpha/crDroid additions. There is no `vendor_alpha`
+repository on alpha-13, the Alpha parts come from `vendor/lineage` and
+`vendor/addons`, which are pulled automatically by the product inheritance.
+
+1. Sync the AlphaDroid `alpha-13` manifest.
+2. Clone this tree into `device/xiaomi/markw` (branch with the alpha-13
+   adaptation).
+3. Extract the vendor blobs: `./extract-files.sh <path to a MIUI dump>` (the
+   script drives `tools/extract-utils` and writes `vendor/xiaomi/markw`).
+4. Build:
+
+```
+source build/envsetup.sh
+lunch lineage_markw-userdebug
+mka bacon
+```
+
+Product-level Alpha flags live at the bottom of `lineage_markw.mk`
+(`ALPHA_BUILD_TYPE`, `ALPHA_MAINTAINER`, `TARGET_ENABLE_BLUR`,
+`TARGET_FACE_UNLOCK_SUPPORTED`, `TARGET_SUPPORTS_QUICK_TAP`). GApps are
+opt-in: build with `WITH_GAPPS=true mka bacon` (or export `WITH_GAPPS := true`
+in `lineage_markw.mk`) when a Google build is wanted; the GMS privapp
+permissions file is already copied to `product/etc/permissions` but is inert
+without GMS.
+
+Notes on what was ported from `lineage-22.2` and what was intentionally left
+out are documented in [ALPHADROID.md](ALPHADROID.md).

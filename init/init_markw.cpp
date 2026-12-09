@@ -1,5 +1,6 @@
 /*
    Copyright (c) 2016, The CyanogenMod Project
+
    Redistribution and use in source and binary forms, with or without
    modification, are permitted provided that the following conditions are
    met:
@@ -12,6 +13,7 @@
     * Neither the name of The Linux Foundation nor the names of its
       contributors may be used to endorse or promote products derived
       from this software without specific prior written permission.
+
    THIS SOFTWARE IS PROVIDED "AS IS" AND ANY EXPRESS OR IMPLIED
    WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES OF
    MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NON-INFRINGEMENT
@@ -25,9 +27,8 @@
    IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
-#include <fcntl.h>
-#include <stdlib.h>
-#include <sys/sysinfo.h>
+#include <string.h>
+#include <fstream>
 
 #include "vendor_init.h"
 #include "property_service.h"
@@ -36,33 +37,10 @@
 #define _REALLY_INCLUDE_SYS__SYSTEM_PROPERTIES_H_
 #include <sys/_system_properties.h>
 
-char const *heaptargetutilization;
-char const *heapminfree;
-char const *heapmaxfree;
+namespace {
 
-void check_device()
-{
-    struct sysinfo sys;
-
-    sysinfo(&sys);
-
-    if (sys.totalram > 2048ull * 1024 * 1024) {
-        // from phone-xhdpi-4096-dalvik-heap.mk
-        heaptargetutilization = "0.6";
-        heapminfree = "8m";
-        heapmaxfree = "16m";
-    } else {
-        // from phone-xhdpi-2048-dalvik-heap.mk
-        heaptargetutilization = "0.75";
-        heapminfree = "512k";
-        heapmaxfree = "8m";
-   }
-}
-
-void property_override(char const prop[], char const value[], bool add = true)
-{
-    auto pi = (prop_info *) __system_property_find(prop);
-
+static void property_override(const char prop[], const char value[], bool add = true) {
+    auto pi = (prop_info*)__system_property_find(prop);
     if (pi != nullptr) {
         __system_property_update(pi, value, strlen(value));
     } else if (add) {
@@ -70,25 +48,97 @@ void property_override(char const prop[], char const value[], bool add = true)
     }
 }
 
-void set_avoid_gfxaccel_config() {
-    struct sysinfo sys;
-    sysinfo(&sys);
-
-    if (sys.totalram <= 3072ull * 1024 * 1024) {
-        // Reduce memory footprint
-        property_override("ro.config.avoid_gfx_accel", "true");
-    }
+static bool is_psi_available() {
+    std::ifstream psi_file("/proc/pressure/memory");
+    return psi_file.good();
 }
 
-void vendor_load_properties()
-{
-    check_device();
-    set_avoid_gfxaccel_config();
-
+static void load_dalvik_properties() {
+    /*
+     * markw: 3GB RAM / 32GB eMMC / 1080p
+     * Kernel 4.9, AlphaDroid alpha-13 (Android 13)
+     * Ужатые лимиты кучи для LPDDR3 + eMMC
+     */
     property_override("dalvik.vm.heapstartsize", "8m");
     property_override("dalvik.vm.heapgrowthlimit", "192m");
-    property_override("dalvik.vm.heapsize", "512m");
-    property_override("dalvik.vm.heaptargetutilization", heaptargetutilization);
-    property_override("dalvik.vm.heapminfree", heapminfree);
-    property_override("dalvik.vm.heapmaxfree", heapmaxfree);
+    property_override("dalvik.vm.heapsize", "384m");
+    property_override("dalvik.vm.heaptargetutilization", "0.75");
+    property_override("dalvik.vm.heapminfree", "2m");
+    property_override("dalvik.vm.heapmaxfree", "8m");
+
+    property_override("dalvik.vm.dex2oat-threads", "4");
+    property_override("dalvik.vm.dex2oat64.enabled", "true");
+    property_override("dalvik.vm.usejit", "true");
+    property_override("dalvik.vm.usejitprofiles", "true");
+    property_override("dalvik.vm.dex2oat-minidebuginfo", "false");
+    property_override("dalvik.vm.minidebuginfo", "false");
+}
+
+static void load_lmk_properties() {
+    /*
+     * LMKD для 3GB LPDDR3 + eMMC
+     * Ядро 4.9: CONFIG_PSI=y → PSI-based LMKD
+     */
+    bool psi_enabled = is_psi_available();
+
+    if (psi_enabled) {
+        property_override("ro.lmk.use_psi", "true");
+        property_override("ro.lmk.use_minfree_levels", "false");
+        ALOGI("LMKD: PSI enabled (kernel 4.9)");
+    } else {
+        property_override("ro.lmk.use_psi", "false");
+        property_override("ro.lmk.use_minfree_levels", "true");
+        ALOGW("LMKD: PSI not available, fallback to minfree");
+    }
+
+    property_override("ro.lmk.psi_partial_stall_ms", "70");
+    property_override("ro.lmk.psi_complete_stall_ms", "500");
+    property_override("ro.lmk.thrashing_limit", "30");
+    property_override("ro.lmk.thrashing_limit_decay", "10");
+    property_override("ro.lmk.swap_util_max", "100");
+    property_override("ro.lmk.swap_free_low_percentage", "10");
+    property_override("ro.lmk.kill_heaviest_task", "true");
+    property_override("ro.lmk.kill_timeout_ms", "50");
+    property_override("ro.lmk.upgrade_pressure", "100");
+    property_override("ro.lmk.downgrade_pressure", "30");
+    property_override("ro.lmk.filecache_min_kb", "51200");
+    property_override("ro.lmk.critical_upgrade", "false");
+    property_override("ro.lmk.stall_limit_critical", "50");
+
+    property_override("ro.lmk.debug", "false");
+    property_override("ro.lmk.log_stats", "false");
+}
+
+static void load_zram_properties() {
+    /*
+     * ZRAM для 3GB + eMMC, ядро 4.9
+     * lz4 — единственный разумный выбор на A53 (zstd слишком тяжёл)
+     * В 4.9 НЕТ zram writeback, поэтому writeback-свойства не задаём.
+     */
+    property_override("vendor.zram.size", "1610612736");
+    property_override("vendor.zram.streams", "4");
+    property_override("vendor.zram.swappiness", "100");
+    property_override("vendor.zram.comp_algorithm", "lz4");
+    property_override("vendor.zram.enabled", "true");
+}
+
+static void load_performance_properties() {
+    property_override("debug.sf.disable_backpressure", "0");
+    property_override("debug.sf.enable_gl_backpressure", "1");
+    property_override("debug.hwui.renderer", "skiagl");
+    property_override("renderthread.skia.reduceopstasksplitting", "true");
+    property_override("persist.traced.enable", "0");
+}
+
+}  // namespace
+
+void vendor_load_properties() {
+    ALOGI("Loading markw vendor properties (3GB/32GB, kernel 4.9, Android 13)");
+
+    load_dalvik_properties();
+    load_lmk_properties();
+    load_zram_properties();
+    load_performance_properties();
+
+    ALOGI("markw: vendor properties loaded");
 }

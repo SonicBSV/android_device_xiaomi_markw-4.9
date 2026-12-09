@@ -17,11 +17,15 @@
 # Inherit from those products. Most specific first.
 $(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit.mk)
 $(call inherit-product, $(SRC_TARGET_DIR)/product/full_base_telephony.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/non_ab_device.mk)
 
 # Inherit from markw device
 $(call inherit-product, device/xiaomi/markw/device.mk)
 
 # Inherit some common LineageOS stuff.
+# AlphaDroid alpha-13 keeps the lineage_ product prefix (same as
+# alphadroid-devices surya/fog/mojito on alpha-13), so the lunch
+# target stays lineage_markw-userdebug.
 $(call inherit-product, vendor/lineage/config/common_full_phone.mk)
 
 # Device identifier. This must come after all inclusions
@@ -34,6 +38,19 @@ TARGET_VENDOR := Xiaomi
 BOARD_VENDOR := Xiaomi
 
 PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
+
+# AlphaDroid (alpha-13)
+#
+# AlphaDroid alpha-13 == LineageOS 20.0 + vendor/lineage + vendor/addons from
+# AlphaDroid. Products keep the lineage_ prefix (surya/fog/mojito on alpha-13
+# do the same), so the lunch target stays lineage_markw-userdebug.
+ALPHA_BUILD_TYPE := UNOFFICIAL
+ALPHA_MAINTAINER := SonicBSV
+TARGET_FACE_UNLOCK_SUPPORTED := true
+TARGET_SUPPORTS_QUICK_TAP := true
+
+# Adreno 506 + 1080p: blur is too expensive here, same call as mi439 (SD439).
+TARGET_ENABLE_BLUR := false
 
 #PRODUCT_BUILD_PROP_OVERRIDES += \
 #    PRIVATE_BUILD_DESC="markw-user 6.0.1 MMB29M V10.2.2.0.MBEMIXM release-keys"
