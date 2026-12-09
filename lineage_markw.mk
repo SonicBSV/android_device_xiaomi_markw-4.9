@@ -49,6 +49,11 @@ ALPHA_MAINTAINER := SonicBSV
 TARGET_FACE_UNLOCK_SUPPORTED := true
 TARGET_SUPPORTS_QUICK_TAP := true
 
+# Compact GApps profile for markw's fixed 3 GiB system partition.  AlphaDroid's
+# full profile no longer fits after current Lineage security updates; profile 2
+# keeps the core Google stack while omitting optional large applications.
+GAPPS_BUILD_TYPE := 2
+
 # Adreno 506 + 1080p: blur is too expensive here, same call as mi439 (SD439).
 TARGET_ENABLE_BLUR := false
 

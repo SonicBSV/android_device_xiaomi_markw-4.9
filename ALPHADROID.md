@@ -21,7 +21,7 @@ Source of the extra work: `SonicBSV/android_device_xiaomi_markw-4.9` branch
 
 | File | Change |
 | --- | --- |
-| `lineage_markw.mk` | inherits `non_ab_device.mk`; Alpha flags block (`ALPHA_BUILD_TYPE=UNOFFICIAL`, `ALPHA_MAINTAINER`, `TARGET_FACE_UNLOCK_SUPPORTED`, `TARGET_SUPPORTS_QUICK_TAP`, `TARGET_ENABLE_BLUR=false`). |
+| `lineage_markw.mk` | inherits `non_ab_device.mk`; Alpha flags block (`ALPHA_BUILD_TYPE=UNOFFICIAL`, `ALPHA_MAINTAINER`, `TARGET_FACE_UNLOCK_SUPPORTED`, `TARGET_SUPPORTS_QUICK_TAP`, `TARGET_ENABLE_BLUR=false`); compact `GAPPS_BUILD_TYPE=2` for the fixed 3 GiB system partition. |
 | `BoardConfig.mk` | `RELAX_USES_LIBRARY_CHECK := true` (same as fog/mojito on alpha-13). |
 | `device.mk` | dropped the forced `ro.adb.secure=0 / ro.debuggable=1 / persist.service.*` block (AlphaDroid `config/alpha.mk` owns it per build variant); `audio_policy_volumes.xml` now ships from `configs/audio/` like surya; added `fstab.zram` module; added `ro.oem_unlock_supported=1`; added GMS privapp permissions copy to `product/etc/permissions`. |
 | `rootdir/Android.mk` | new `fstab.zram` prebuilt. |
