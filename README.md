@@ -52,9 +52,19 @@ repository on alpha-13, the Alpha parts come from `vendor/lineage` and
 1. Sync the AlphaDroid `alpha-13` manifest.
 2. Clone this tree into `device/xiaomi/markw` (branch with the alpha-13
    adaptation).
-3. Extract the vendor blobs: `./extract-files.sh <path to a MIUI dump>` (the
+3. Clone the markw 4.9 kernel into `kernel/xiaomi/markw`. On hosts using
+   OpenSSL 3 without the legacy ENGINE symbols (including current CachyOS),
+   apply the supplied compatibility patch. It preserves mandatory module
+   signing and only disables the unused PKCS#11 ENGINE path:
+
+```
+git -C kernel/xiaomi/markw apply \
+    ../../../device/xiaomi/markw/patches/kernel/0001-host-tools-support-openssl-3-without-engine.patch
+```
+
+4. Extract the vendor blobs: `./extract-files.sh <path to a MIUI dump>` (the
    script drives `tools/extract-utils` and writes `vendor/xiaomi/markw`).
-4. Build:
+5. Build:
 
 ```
 source build/envsetup.sh

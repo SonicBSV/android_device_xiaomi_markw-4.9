@@ -39,7 +39,8 @@ Source of the extra work: `SonicBSV/android_device_xiaomi_markw-4.9` branch
 | `gps/utils/LocUnorderedSetMap.h` | keep the key alive before `trimOrRemove()` erases it (use-after-free fix). |
 | `gps/utils/LocIpc.cpp`, `gps/pla/*/loc_pla.h` | `std::move` and a dropped `cutils/threads.h` include. |
 | `gps/etc/gnss_antenna_info.conf` | `ANTENNA_INFO_VECTOR_SIZE = 2` enabled. |
-| `README.md` | AlphaDroid build instructions. |
+| `patches/kernel/0001-host-tools-support-openssl-3-without-engine.patch` | kernel 4.9 host-tool compatibility for OpenSSL 3 builds without legacy ENGINE symbols; mandatory module signing remains enabled. |
+| `README.md` | AlphaDroid build instructions, including application of the kernel OpenSSL 3 compatibility patch. |
 
 ## Deliberately **not** ported from 22.2
 
