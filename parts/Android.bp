@@ -16,6 +16,7 @@ android_app {
 
     static_libs: [
         "androidx.core_core",
+        "androidx.palette_palette",
         "org.lineageos.settings.resources",
     ],
 
