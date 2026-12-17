@@ -103,20 +103,14 @@ user: AID_SYSTEM
 group: AID_SYSTEM
 caps: 0
 
-[bt_firmware/]
+[persist/]
 mode: 0771
 user: AID_SYSTEM
 group: AID_SYSTEM
 caps: 0
 
-[persist/]	
-mode: 0771	
-user: AID_SYSTEM	
-group: AID_SYSTEM	
-caps: 0	
-
-[dsp/]	
-mode: 0771	
-user: AID_MEDIA	
-group: AID_MEDIA	
+[vendor/dsp/]
+mode: 0771
+user: AID_MEDIA
+group: AID_MEDIA
 caps: 0

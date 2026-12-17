@@ -9,4 +9,5 @@ allow ueventd {
     debugfs_wakeup_sources
 }:file getattr;
 
+dontaudit ueventd block_device:file r_file_perms;
 allow ueventd fpc_sysfs:file rw_file_perms;

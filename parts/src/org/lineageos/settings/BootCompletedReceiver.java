@@ -26,8 +26,6 @@ import android.provider.Settings;
 
 import androidx.preference.PreferenceManager;
 
-import org.lineageos.settings.dirac.DiracUtils;
-import org.lineageos.settings.doze.DozeUtils;
 import org.lineageos.settings.preferences.FileUtils;
 import org.lineageos.settings.soundcontrol.SoundControlSettings;
 import org.lineageos.settings.torch.TorchSettings;
@@ -57,11 +55,6 @@ public class BootCompletedReceiver extends BroadcastReceiver {
         enabled = sharedPrefs.getBoolean(VibratorSettings.PREF_VMAX_OVERRIDE_SWITCH, false);
         restore(VibratorOverrideModeSwitch.getFile(), enabled);
 
-        if (DozeUtils.isDozeEnabled(context) && DozeUtils.sensorsEnabled(context)) {
-            if (DEBUG) Log.d(TAG, "Starting Doze service");
-            DozeUtils.startService(context);
-        }
-
         VibratorStrengthPreference.restore(context);
 
         FileUtils.setValue(TorchSettings.TORCH_1_BRIGHTNESS_PATH,
@@ -78,8 +71,5 @@ public class BootCompletedReceiver extends BroadcastReceiver {
                 SoundControlSettings.PREF_MICROPHONE_GAIN, 0));
         FileUtils.setValue(SoundControlSettings.SPEAKER_GAIN_PATH, Settings.Secure.getInt(context.getContentResolver(),
                 SoundControlSettings.PREF_SPEAKER_GAIN, 0));
-
-        // Dirac
-        new DiracUtils(context).onBootCompleted();
     }
 }

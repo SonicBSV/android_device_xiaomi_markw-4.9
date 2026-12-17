@@ -1,1 +1,1 @@
-allow location sysfs_socinfo_sensitive:file r_file_perms;
+allow location sysfs_socinfo_sensitive:file { read open getattr};
