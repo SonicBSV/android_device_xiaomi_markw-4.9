@@ -907,3 +907,6 @@ vendor/firmware/wcnss.b10
 vendor/firmware/wcnss.b11
 vendor/firmware/wcnss.b12
 vendor/firmware/wcnss.mdt
+
+# Wi-Fi - from Fairphone/FP3/FP3:13/6.A.018.0/gms-1f4b2a90:user/release-keys
+vendor/bin/wcnss_service|18a234235418d01f7b6faa8a6bea78de5f4d346a
