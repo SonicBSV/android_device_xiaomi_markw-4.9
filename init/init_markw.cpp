@@ -27,6 +27,8 @@
    IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
  */
 
+#define LOG_TAG "init_markw"
+
 #include <string.h>
 #include <fstream>
 
@@ -90,23 +92,6 @@ static void load_lmk_properties() {
         property_override("ro.lmk.use_minfree_levels", "true");
         ALOGW("LMKD: PSI not available, fallback to minfree");
     }
-
-    property_override("ro.lmk.psi_partial_stall_ms", "70");
-    property_override("ro.lmk.psi_complete_stall_ms", "500");
-    property_override("ro.lmk.thrashing_limit", "30");
-    property_override("ro.lmk.thrashing_limit_decay", "10");
-    property_override("ro.lmk.swap_util_max", "100");
-    property_override("ro.lmk.swap_free_low_percentage", "10");
-    property_override("ro.lmk.kill_heaviest_task", "true");
-    property_override("ro.lmk.kill_timeout_ms", "50");
-    property_override("ro.lmk.upgrade_pressure", "100");
-    property_override("ro.lmk.downgrade_pressure", "30");
-    property_override("ro.lmk.filecache_min_kb", "51200");
-    property_override("ro.lmk.critical_upgrade", "false");
-    property_override("ro.lmk.stall_limit_critical", "50");
-
-    property_override("ro.lmk.debug", "false");
-    property_override("ro.lmk.log_stats", "false");
 }
 
 static void load_zram_properties() {
@@ -123,7 +108,6 @@ static void load_zram_properties() {
 }
 
 static void load_performance_properties() {
-    property_override("debug.sf.latch_unsignaled", "0");
     property_override("debug.sf.disable_backpressure", "0");
     property_override("debug.sf.enable_gl_backpressure", "1");
     property_override("debug.hwui.renderer", "skiagl");

@@ -1,35 +1,22 @@
-# Non-A/B fstab.qcom - ASUS X00TD / X01BD
-# Android 15/16, kernel 4.19
-# FBE v1 legacy + Keymaster 3.0
+# Android fstab file for Xiaomi Redmi 4 Prime (markw, MSM8953).
+# The filesystem that contains the filesystem checker binary (typically /system) cannot
+# specify MF_CHECK, and must come before any filesystems that do specify MF_CHECK.
 
-# Boot partitions
-/dev/block/bootdevice/by-name/boot                                      /boot                  emmc   defaults                                                                                         defaults
-/dev/block/bootdevice/by-name/recovery                                  /recovery              emmc   defaults                                                                                         recoveryonly
-/dev/block/by-name/system                                               /system                ext4   ro                                                                                               wait,first_stage_mount
-/dev/block/by-name/vendor                                               /vendor                ext4   ro                                                                                               wait,first_stage_mount
+#<src>                                              <mnt_point>            <type>        <mnt_flags and options>                                                                        <fs_mgr_flags>
+/dev/block/bootdevice/by-name/boot                  /boot                  emmc          defaults                                                                                       defaults
+/dev/block/bootdevice/by-name/recovery              /recovery              emmc          defaults                                                                                       defaults
+/dev/block/bootdevice/by-name/system                /system                ext4          ro                                                                                             wait,first_stage_mount
+/dev/block/bootdevice/by-name/cust                  /vendor                ext4          ro                                                                                             wait,first_stage_mount
+/dev/block/bootdevice/by-name/oem                   /metadata              ext4          nosuid,nodev,noatime,discard,data=journal,commit=1                                             wait,check,formattable,first_stage_mount,metadata_csum
+/dev/block/bootdevice/by-name/userdata              /data                  f2fs          nosuid,nodev,noatime,fsync_mode=nobarrier                                                      wait,check,fileencryption=aes-256-xts,quota,reservedsize=128M
+/dev/block/bootdevice/by-name/userdata              /data                  ext4          nosuid,nodev,noatime,noauto_da_alloc                                                           wait,check,fileencryption=aes-256-xts,quota,formattable,reservedsize=128M
+/dev/block/bootdevice/by-name/cache                 /cache                 ext4          nosuid,nodev,noatime                                                                           wait,formattable,check
+/dev/block/bootdevice/by-name/cache                 /cache                 f2fs          nosuid,nodev,noatime,inline_xattr,flush_merge,data_flush                                       wait,formattable,check
+/dev/block/bootdevice/by-name/persist               /mnt/vendor/persist    ext4          nosuid,nodev,barrier=1,no_sehash_xattr                                                         wait
+/dev/block/bootdevice/by-name/dsp                   /vendor/dsp            ext4          ro,nosuid,nodev,barrier=1,context=u:object_r:adsprpcd_file:s0                                  wait
+/dev/block/bootdevice/by-name/modem                 /vendor/firmware_mnt   vfat          ro,shortname=lower,uid=0,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0      wait
+/dev/block/bootdevice/by-name/misc                  /misc                  emmc          defaults                                                                                       defaults
+/dev/block/bootdevice/by-name/config                /frp                   emmc          defaults                                                                                       defaults
 
-# Metadata partition (КРИТИЧНО: до /data!)
-/dev/block/bootdevice/by-name/logdump            /metadata              ext4   nosuid,nodev,noatime,discard                                                            wait,formattable,first_stage_mount
-
-# Userdata (ИСПРАВЛЕНО: Добавлены prjquota и projectusage для Scoped Storage)
-/dev/block/bootdevice/by-name/userdata           /data               ext4    nosuid,nodev,barrier=1,noauto_da_alloc,discard,noatime,lazytime,prjquota              latemount,wait,check,formattable,quota,projectusage,fileencryption=aes-256-xts:aes-256-cts:v1+emmc_optimized,reservedsize=128M,fsverity
-
-# External storage
-/devices/platform/soc/c084000.sdhci/mmc_host*    auto                auto    defaults                                                                                wait,voldmanaged=sdcard1:auto
-/devices/platform/soc/a800000.ssusb/a800000.dwc3/xhci-hcd.*.auto/usb* auto auto defaults                                                                                voldmanaged=usbotg:auto
-
-# Firmware partitions
-/dev/block/bootdevice/by-name/modem              /vendor/firmware_mnt vfat   ro,shortname=lower,uid=1000,gid=1000,dmask=227,fmask=337,context=u:object_r:firmware_file:s0 wait
-/dev/block/bootdevice/by-name/bluetooth          /vendor/bt_firmware vfat    ro,shortname=lower,uid=1002,gid=3002,dmask=227,fmask=337,context=u:object_r:bt_firmware_file:s0 wait
-/dev/block/bootdevice/by-name/dsp                /vendor/dsp         ext4    ro,nosuid,nodev,barrier=1                                                               wait
-
-# Cache
-/dev/block/bootdevice/by-name/cache              /cache              ext4    noatime,nosuid,nodev,barrier=1                                                          wait
-/dev/block/bootdevice/by-name/cache              /cache              f2fs    noatime,nosuid,nodev,discard,fsync_mode=nobarrier                                       wait
-
-# Persist
-/dev/block/bootdevice/by-name/persist                                   /mnt/vendor/persist    ext4   noatime,nosuid,nodev,barrier=1                                                                   wait
-
-# Misc
-/dev/block/bootdevice/by-name/misc                                      /misc                  emmc   defaults                                                                                         defaults
-
+/devices/platform/soc/7864900.sdhci/mmc_host*       auto                   auto          defaults                                                                                       wait,voldmanaged=sdcard1:auto,noemulatedsd,encryptable=userdata
+/devices/platform/soc/7000000.ssusb/7000000.dwc3/xhci-hcd.0.auto* auto     auto          defaults                                                                                       voldmanaged=usb:auto

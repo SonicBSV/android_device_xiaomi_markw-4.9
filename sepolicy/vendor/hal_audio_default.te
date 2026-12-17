@@ -2,5 +2,4 @@ allow hal_audio_default sysfs:dir r_dir_perms;
 allow hal_audio_default self:capability sys_nice;
 
 # Dolby
-allow hal_audio_default hal_dms_hwservice:hwservice_manager find;
-binder_call(hal_audio_default, hal_dms_default)
+hal_client_domain(hal_audio_default, hal_dms)

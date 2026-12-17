@@ -10,6 +10,6 @@ namespace android {
 
 bool checkCallingPermission(const String16& /* permission */) {
     return true;
-};
+}
 
 }  // namespace android

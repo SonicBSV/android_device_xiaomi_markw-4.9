@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   Overlay for Xiaomi Redmi 4 Prime (markw)
-  LineageOS 22.2 / Android 15
+  LineageOS 20.0 / Android 13
 -->
 <resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 
-    <!-- Вибрация: два уровня интенсивности (низкий/высокий) — соответствует линейному вибромотору? -->
+    <!-- Вибрация: два уровня интенсивности (низкий/высокий) -->
     <integer name="config_vibration_supported_intensity_levels">2</integer>
 
     <!-- Показываем использование памяти в настройках приложений (ОЗУ) -->
@@ -13,10 +13,6 @@
 
     <!-- Скрываем настройки мобильного плана (не актуально) -->
     <bool name="config_show_mobile_plan">false</bool>
-
-    <!-- Нет подэкранного сканера отпечатков (UDFPS) -->
-    <string name="config_udfpsIcon" translatable="false"></string>
-    <integer name="config_udfpsEnrollProgressBar">0</integer>
 
     <!-- Нет поддержки Face Unlock (нет ИК-камеры) -->
     <string name="config_face_enroll" translatable="false"></string>
@@ -56,19 +52,5 @@
     <bool name="config_storage_manager_settings_enabled">false</bool>
     <bool name="config_support_enabled">false</bool>
     <bool name="config_app_battery_usage_list_enabled">false</bool>
-    <bool name="config_battery_manager_consider_ac">false</bool>
-    <bool name="config_auto_data_switch_enables_cross_sim_calling">false</bool>
-    <bool name="config_cloned_apps_page_enabled">false</bool>
-    <bool name="config_privatespace_account_login_enabled">false</bool>
     <bool name="config_show_communal_settings">false</bool>
-    <bool name="config_psim_conversion_menu_enabled">false</bool>
-    <bool name="config_advanced_vpn_enabled">false</bool>
-
-    <!-- Принудительно отключаем скрытие меню Testing на пользовательских сборках
-         (можно оставить false, чтобы меню было доступно) -->
-    <bool name="config_hide_testing_settings_menu_for_user_builds">false</bool>
-
-    <!-- Двухпанельный режим не нужен на 5" экране, завышаем пороги -->
-    <integer name="config_activity_embed_split_min_sw_dp">1200</integer>
-    <integer name="config_activity_embed_split_min_cur_dp">1200</integer>
 </resources>

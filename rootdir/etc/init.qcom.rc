@@ -61,7 +61,7 @@ on init
     chown system system /dev/memcg/tasks
     chmod 0660 /dev/memcg/tasks
     chown system system /dev/memcg/cgroup.procs
-    chmod 0660 /dev/dev/memcg/cgroup.procs
+    chmod 0660 /dev/memcg/cgroup.procs
 
     # Создаем подкаталог для фоновых служб (bg)
     mkdir /dev/memcg/bg 0750 system system
@@ -211,9 +211,6 @@ on boot
     mkdir /mnt/vendor/persist/time 0770 system system
     mkdir /mnt/vendor/persist/secnvm 0770 system system
 
-    setprop wifi.interface wlan0
-
-    chmod 0755 /system/bin/ip
     chmod 0444 /sys/devices/platform/msm_hsusb/gadget/usb_state
 
     # Prevent OOO acks from breaking conntrack
@@ -395,8 +392,8 @@ service vendor.audio-hal /vendor/bin/hw/android.hardware.audio.service
     override
     class hal
     user audioserver
-    group audio camera drmrpc inet media mediadrm net_bt net_bt_admin net_bw_acct oem_2901 wakelock context_hub
-    capabilities BLOCK_SUSPEND
+    group audio camera drmrpc inet media mediadrm net_bt net_bt_admin net_bw_acct oem_2901 wakelock context_hub system
+    capabilities BLOCK_SUSPEND SYS_NICE
     ioprio rt 4
     task_profiles ProcessCapacityHigh HighPerformance
     socket audio_hw_socket seqpacket 0666 system system
@@ -408,7 +405,7 @@ service vendor.power_off_alarm /vendor/bin/power_off_alarm
     disabled
     oneshot
 
-service sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
+service vendor.sensors-hal-1-0 /vendor/bin/hw/android.hardware.sensors@1.0-service
     override
     class hal
     user system

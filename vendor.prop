@@ -1,6 +1,6 @@
 #
 # vendor.prop for markw (MSM8953, 3GB/32GB)
-# crDroid 11.x (Android 15) | Kernel 4.9
+# LineageOS 20.0 (Android 13) | Kernel 4.9
 #
 
 # ═══════════════════════════════════════════════════════════════
@@ -66,8 +66,6 @@ persist.bluetooth.a2dp_offload.cap=sbc-aac
 persist.bluetooth.a2dp_offload.disabled=true
 vendor.audio.feature.a2dp_offload.enable=false
 persist.vendor.audio.a2dp.volume.boost=6
-ro.config.safe_media_volume=false
-ro.config.media_vol_default=15
 persist.vendor.qcom.bluetooth.soc=pronto
 persist.vendor.qcom.bluetooth.enable.splita2dp=false
 ro.vendor.bluetooth.wipower=false
@@ -139,6 +137,11 @@ vendor.hw.fm.init=0
 # Fingerprint
 # ═══════════════════════════════════════════════════════════════
 persist.qfp=false
+
+# ═══════════════════════════════════════════════════════════════
+# FRP
+# ═══════════════════════════════════════════════════════════════
+ro.frp.pst=/dev/block/bootdevice/by-name/config
 
 # ═══════════════════════════════════════════════════════════════
 # Media
@@ -217,3 +220,8 @@ vendor.usb.use_gadget_hal=0
 # FBE v1 Crypto
 # ═══════════════════════════════════════════════════════════════
 ro.crypto.volume.filenames_mode=aes-256-cts
+
+# ═══════════════════════════════════════════════════════════════
+# Wi-Fi
+# ═══════════════════════════════════════════════════════════════
+wifi.interface=wlan0

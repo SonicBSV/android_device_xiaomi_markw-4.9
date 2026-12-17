@@ -138,9 +138,6 @@
     <!-- Анимация выключения экрана. Отключено для быстроты отклика -->
     <bool name="config_animateScreenLights">false</bool>
 
-    <!-- Задержка выключения экрана — 0мс, без задержки -->
-    <integer name="config_screen_off_delay">0</integer>
-
     <!-- TaskSnapshot в 16-бит формате — значительная экономия RAM
          при переключении между приложениями -->
     <bool name="config_use16BitTaskSnapshotPixelFormat">true</bool>
@@ -223,9 +220,6 @@
     <!-- LED уведомлений — назойливый, показать опцию отключения -->
     <bool name="config_intrusiveNotificationLed">true</bool>
 
-    <!-- Многоцветный LED батареи -->
-    <bool name="config_multiColorBatteryLed">true</bool>
-
     <!-- Тактильная обратная связь при перемещении курсора.
          ОТКЛЮЧЕНО — на 3/32 устройстве каждая вибрация это:
          1. Задержка в обработке событий касания
@@ -248,10 +242,6 @@
 
     <!-- Ускорение аудио при входящих вызовах -->
     <bool name="config_speed_up_audio_on_mt_calls">true</bool>
-
-    <!-- Разделение громкости звонка и уведомлений.
-         false = раздельное управление, более гибко -->
-    <bool name="config_alias_ring_notif_stream_types">false</bool>
 
     <!-- ======================== -->
     <!-- ПИТАНИЕ И БАТАРЕЯ        -->
@@ -364,17 +354,10 @@
         <item>"evdo:4094,87380,524288,4096,16384,262144"</item>
     </string-array>
 
-    <!-- Таймаут перехода сети. Снижен с 60с до 30с.
-         60 секунд ожидания переключения WiFi↔Mobile — слишком долго -->
-    <integer name="config_networkTransitionTimeout">30000</integer>
-
     <!-- Автоматическое переключение от плохого WiFi.
          0 = пользователь решает, не переключать автоматически.
          Это правильно для устройств с лимитированным мобильным трафиком -->
     <integer translatable="false" name="config_networkAvoidBadWifi">0</integer>
-
-    <!-- IWLAN -->
-    <bool name="config_feature_iwlan_enabled">true</bool>
 
     <!-- ======================== -->
     <!-- ТЕЛЕФОНИЯ (VoLTE/VT/WFC) -->
@@ -410,10 +393,6 @@
     <!-- Звук затвора камеры не принудительный -->
     <bool name="config_camera_sound_forced">false</bool>
 
-    <!-- SMS авторизация -->
-    <integer name="config_sms_authorization_timeout_ms">15000</integer>
-    <bool name="config_sms_authorization_enabled">true</bool>
-
     <!-- ======================== -->
     <!-- БИОМЕТРИЯ И БЕЗОПАСНОСТЬ -->
     <!-- ======================== -->
@@ -423,14 +402,8 @@
         <item>0:2:15</item>
     </string-array>
 
-    <!-- Отмена сканирования отпечатка если не в idle -->
-    <bool name="config_fpCancelIfNotIdle">true</bool>
-
     <!-- Жесты датчика отпечатков не поддерживаются на markw -->
     <bool name="config_fingerprintSupportsGestures">false</bool>
-
-    <!-- UDFPS (подэкранный сканер) — нет на markw -->
-    <bool name="config_supportsUdfps">false</bool>
 
     <!-- Performant auth — оптимизированная аутентификация -->
     <bool name="config_performantAuthDefault">true</bool>
@@ -452,35 +425,11 @@
          Freeform создаёт дополнительные оверлеи WindowManager -->
     <bool name="config_freeformWindowManagement">false</bool>
 
-    <!-- Smart Pixels — не поддерживается на IPS (только AMOLED) -->
-    <bool name="config_supportSmartPixels">false</bool>
-
-    <!-- Hearing Aid profile через Bluetooth -->
-    <bool name="config_hearing_aid_profile_supported">true</bool>
-
     <!-- Sustained Performance Mode.
          ОТКЛЮЧЕНО: Snapdragon 625 не имеет реального sustained mode,
          эта опция просто блокирует частоты на среднем уровне,
          что снижает пиковую производительность без реальной пользы -->
     <bool name="config_sustainedPerformanceModeSupported">false</bool>
-
-    <!-- Boost Framework.
-         ОТКЛЮЧЕНО: на Snapdragon 625 с 3GB RAM Qualcomm Boost Framework
-         создаёт больше проблем чем решает:
-         - Постоянный сервис в памяти (~15-20MB)
-         - Агрессивные CPU boosts истощают батарею
-         - На SD625 нет performance cores для буста
-         - Планировщик ядра справляется лучше -->
-    <bool name="config_supportsBoostFramework">false</bool>
-
-    <!-- Shell работает в отдельном потоке -->
-    <bool name="config_enableShellMainThread">true</bool>
-
-    <!-- Не показывать сообщение о несоответствии vendor -->
-    <bool name="config_show_vendor_mismatch_message">false</bool>
-
-    <!-- Активные broadcast пакеты -->
-    <bool name="config_allowActivePackageBroadcast">true</bool>
 
     <!-- ======================== -->
     <!-- AUTOFILL И СЕНСОРЫ       -->
@@ -491,42 +440,5 @@
 
     <!-- Датчик цветовой температуры окружения (для white balance) -->
     <string name="config_displayWhiteBalanceColorTemperatureSensorName">com.google.sensor.color</string>
-
-    <!-- ======================== -->
-    <!-- APP LOCK                 -->
-    <!-- ======================== -->
-
-    <!-- Системные приложения для блокировки.
-         СОКРАЩЁН: убраны приложения которых нет на LineageOS по умолчанию
-         (Google Camera, Gallery Go, Docs, Duo, Recorder, Keep, Drive,
-          Camera Go, Chrome, GBoard, Maps, Google Quick Search).
-         Оставлены только реально присутствующие или часто устанавливаемые.
-         Меньший массив = быстрее парсинг при каждой проверке App Lock -->
-    <string-array name="config_appLockAllowedSystemApps" translatable="false">
-        <!-- Files / DocumentsUI -->
-        <item>com.google.android.documentsui</item>
-        <!-- Play Store -->
-        <item>com.android.vending</item>
-        <!-- Google Photos -->
-        <item>com.google.android.apps.photos</item>
-        <!-- Gmail -->
-        <item>com.google.android.gm</item>
-        <!-- Youtube -->
-        <item>com.google.android.youtube</item>
-        <!-- Chrome -->
-        <item>com.android.chrome</item>
-        <!-- Contacts -->
-        <item>com.google.android.contacts</item>
-        <!-- Dialer -->
-        <item>com.google.android.dialer</item>
-        <!-- Messages -->
-        <item>com.google.android.apps.messaging</item>
-        <!-- Settings -->
-        <item>com.android.settings</item>
-        <!-- Metro (LineageOS music) -->
-        <item>io.github.muntashirakon.Music</item>
-        <!-- Files Go -->
-        <item>com.google.android.apps.nbu.files</item>
-    </string-array>
 
 </resources>

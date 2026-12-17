@@ -31,7 +31,7 @@ public class TorchSettingsActivity extends CollapsingToolbarBaseActivity {
         super.onCreate(savedInstanceState);
 
         getFragmentManager().beginTransaction().replace(
-                com.android.settingslib.collapsingtoolbar.R.id.content_frame,
+                com.android.settingslib.widget.R.id.content_frame,
                 new TorchSettings()) .commit();
     }
 

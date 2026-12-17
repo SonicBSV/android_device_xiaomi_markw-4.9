@@ -57,7 +57,9 @@
     <item name="wifi.controller.idle">1</item>
     <item name="wifi.controller.rx">95</item>
     <item name="wifi.controller.tx">105</item>
-    <array name="wifi.controller.tx_levels">1 </array>
+    <array name="wifi.controller.tx_levels">
+        <value>1</value>
+    </array>
     <item name="wifi.controller.voltage">3300</item>
     <array name="wifi.batchedscan">
         <value>.0001</value>

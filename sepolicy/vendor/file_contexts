@@ -14,7 +14,6 @@
 /dev/goodix_fp					u:object_r:gx_fpd_device:s0
 /data/gf_data(/.*)?                             u:object_r:gx_fpd_data_file:s0
 /mnt/vendor/persist/data/gxfp(/.*)?		u:object_r:gx_fpd_data_file:s0
-/vendor/bin/gx_fpd				u:object_r:gx_fpd_exec:s0
 
 # Graphics Libs
 /vendor/lib(64)?/libadreno_app_profiles\.so    u:object_r:same_process_hal_file:s0
@@ -61,8 +60,3 @@
 
 # Vibrator
 /sys/module/qti_haptics/parameters/vmax_mv_override          u:object_r:sysfs_vibrator:s0
-
-# Ensure cgroup paths have the correct labels
-/dev/cpuset(/.*)?           u:object_r:cgroup:s0
-/dev/stune(/.*)?            u:object_r:cgroup:s0
-/dev/cpuctl(/.*)?           u:object_r:cgroup:s0

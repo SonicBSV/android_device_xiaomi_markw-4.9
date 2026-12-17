@@ -276,6 +276,18 @@
           }
         }
       ]
+    },
+    {
+      "Name": "ServiceCapacityLow",
+      "Actions": [
+        {
+          "Name": "JoinCgroup",
+          "Params": {
+            "Controller": "cpuset",
+            "Path": "system-background"
+          }
+        }
+      ]
     }
   ],
 

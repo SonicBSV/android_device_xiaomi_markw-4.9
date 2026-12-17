@@ -1,6 +1,6 @@
 #
 # system.prop for markw (3GB/32GB, MSM8953)
-# crDroid 11.x (Android 15) | Kernel 4.9
+# LineageOS 20.0 (Android 13) | Kernel 4.9
 # Optimized for eMMC 5.1 & LPDDR3
 #
 
@@ -28,11 +28,11 @@ dalvik.vm.dex2oat64.enabled=true
 pm.dexopt.shared=speed
 pm.dexopt.ab-ota=speed-profile
 pm.dexopt.bg-dexopt=speed-profile
-pm.dexopt.first-boot=quicken
+pm.dexopt.first-boot=verify
 pm.dexopt.boot-after-ota=verify
 pm.dexopt.install=speed-profile
 pm.dexopt.install-fast=skip
-pm.dexopt.install-bulk=quicken
+pm.dexopt.install-bulk=verify
 pm.dexopt.install-bulk-secondary=verify
 
 # Лимиты потоков компиляции (синхронизировано с vendor_init.cpp)
@@ -89,7 +89,7 @@ ro.hwui.text_large_cache_height=2048
 debug.hwui.use_hint_manager=true
 debug.mdpcomp.logs=0
 debug.sf.enable_transaction_tracing=false
-debug.sf.latch_unsignaled=1
+debug.sf.latch_unsignaled=0
 dev.pm.dyn_samplingrate=1
 persist.demo.hdmirotationlock=false
 persist.hwc.mdpcomp.enable=true

@@ -32,16 +32,19 @@ Lights::Lights() : mLastApplyMs(0) {
         mLights.push_back(AutoLight(LightType::BATTERY));
         mLights.push_back(AutoLight(LightType::NOTIFICATIONS));
         mLights.push_back(AutoLight(LightType::ATTENTION));
+        mBlinkRunning = true;
+        mBlinkThread = std::thread([this]() { this->blinkWorker(); });
     }
-
-    mBlinkRunning.store(true);
-    mBlinkThread = std::thread([this]() { this->blinkWorker(); });
 
     LOG(INFO) << "Lights HAL init, lights=" << mLights.size();
 }
 
 Lights::~Lights() {
-    mBlinkRunning.store(false);
+    {
+        std::lock_guard<std::mutex> lk(mMutex);
+        mBlinkRunning = false;
+    }
+    mBlinkCv.notify_all();
     if (mBlinkThread.joinable()) mBlinkThread.join();
 }
 
@@ -118,10 +121,12 @@ void Lights::updateCompositeLedLocked() {
     mBlinkColor = c;
     mBlinkOnMs = onMs;
     mBlinkOffMs = offMs;
+    ++mBlinkSeq;
 
     if (!mBlinkEnabled) {
         mDevices.setNotificationColor(c, LightMode::STATIC, BlinkConfig{});
     }
+    mBlinkCv.notify_all();
 
     LOG(INFO) << "Apply LED: rgb=(" << int(c.red) << "," << int(c.green) << "," << int(c.blue)
               << ") swBlink=" << (mBlinkEnabled ? "yes" : "no")
@@ -132,30 +137,24 @@ void Lights::blinkWorker() {
     bool phaseOn = false;
     int32_t lastOn = 0;
     int32_t lastOff = 0;
-    rgb lastColor;
+    rgb lastColor{};
 
-    while (mBlinkRunning.load()) {
-        bool enabled;
-        int32_t onMs, offMs;
-        rgb color;
-
-        {
-            std::lock_guard<std::mutex> lk(mMutex);
-            enabled = mBlinkEnabled;
-            onMs = mBlinkOnMs;
-            offMs = mBlinkOffMs;
-            color = mBlinkColor;
-        }
-
-        if (!enabled) {
+    std::unique_lock<std::mutex> lk(mMutex);
+    while (mBlinkRunning) {
+        if (!mBlinkEnabled) {
             phaseOn = false;
-            std::this_thread::sleep_for(std::chrono::milliseconds(50));
+            mBlinkCv.wait(lk, [this]() { return !mBlinkRunning || mBlinkEnabled; });
             continue;
         }
 
+        const uint64_t seq = mBlinkSeq;
+        const int32_t onMs = mBlinkOnMs;
+        const int32_t offMs = mBlinkOffMs;
+        const rgb color = mBlinkColor;
+
         if (onMs != lastOn || offMs != lastOff ||
-            color.red != lastColor.red || 
-            color.green != lastColor.green || 
+            color.red != lastColor.red ||
+            color.green != lastColor.green ||
             color.blue != lastColor.blue) {
             phaseOn = true;
             lastOn = onMs;
@@ -163,19 +162,21 @@ void Lights::blinkWorker() {
             lastColor = color;
         }
 
-        if (phaseOn) {
-            mDevices.setNotificationColor(color, LightMode::STATIC, BlinkConfig{});
-            std::this_thread::sleep_for(std::chrono::milliseconds(onMs));
-        } else {
-            mDevices.setNotificationColor(rgb(0x00000000), LightMode::STATIC, BlinkConfig{});
-            std::this_thread::sleep_for(std::chrono::milliseconds(offMs));
-        }
+        const int32_t waitMs = phaseOn ? onMs : offMs;
+        mDevices.setNotificationColor(phaseOn ? color : rgb(0x00000000),
+                                      LightMode::STATIC, BlinkConfig{});
 
-        phaseOn = !phaseOn;
+        const bool interrupted = mBlinkCv.wait_for(
+                lk, std::chrono::milliseconds(waitMs),
+                [this, seq]() { return !mBlinkRunning || !mBlinkEnabled || mBlinkSeq != seq; });
+        if (!interrupted) {
+            phaseOn = !phaseOn;
+        }
     }
 }
 
 binder_status_t Lights::dump(int fd, const char** /*args*/, uint32_t /*numArgs*/) {
+    std::lock_guard<std::mutex> lk(mMutex);
     dprintf(fd, "AIDL Lights HAL (markw)\n\n");
     dprintf(fd, "Registered lights:\n");
     for (const auto& l : mLights) {

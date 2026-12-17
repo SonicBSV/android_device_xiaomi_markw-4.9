@@ -279,7 +279,6 @@ write /proc/sys/kernel/hung_task_timeout_secs 0
 # ═══════════════════════════════════════════════════════════════════════════
 # 15. SOC INFO & MISC
 # ═══════════════════════════════════════════════════════════════════════════
-setprop vendor.post_boot.parsed 1
 
 if [ -f /sys/devices/soc0/select_image ]; then
     write /sys/devices/soc0/select_image 10
@@ -292,7 +291,7 @@ fi
     write /proc/sys/kernel/printk 0
 
 misc_link="$(ls -l /dev/block/bootdevice/by-name/misc 2>/dev/null)"
-real_path="${misc_link##*>}"
+real_path="${misc_link##*> }"
 [ -n "$real_path" ] && setprop persist.vendor.mmi.misc_dev_path "$real_path"
 
 setprop vendor.powerhal.init 1
