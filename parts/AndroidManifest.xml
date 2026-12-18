@@ -44,20 +44,6 @@
         </receiver>
 
         <activity
-            android:name=".soundcontrol.SoundControlSettingsActivity"
-            android:exported="true"
-            android:label="@string/audio_title"
-            android:theme="@style/Theme.SubSettingsBase">
-            <intent-filter>
-                <action android:name="com.android.settings.action.IA_SETTINGS" />
-            </intent-filter>
-            <meta-data android:name="com.android.settings.category"
-                       android:value="com.android.settings.category.ia.sound" />
-            <meta-data android:name="com.android.settings.summary"
-                       android:resource="@string/audio_summary" />
-        </activity>
-
-        <activity
             android:name=".torch.TorchSettingsActivity"
             android:exported="true"
             android:label="@string/torch_title"

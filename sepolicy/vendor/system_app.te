@@ -10,9 +10,6 @@ allow system_app fm_radio_device:chr_file { ioctl open read };
 
 # XiaomiParts
 allow system_app {
-    sysfs_hgain
-    sysfs_mgain
-    sysfs_sgain
     sysfs_torch
     sysfs_vibrator
 }:file rw_file_perms;
