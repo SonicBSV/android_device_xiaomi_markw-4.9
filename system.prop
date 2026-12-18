@@ -179,7 +179,5 @@ ro.sys.fw.use_trim_settings=true
 # ═══════════════════════════════════════════════════════════════
 # eMMC I/O Optimization
 # ═══════════════════════════════════════════════════════════════
-# FUSE passthrough убирает оверхед FUSE-слоя при чтении/записи
-persist.sys.fuse.passthrough.enable=true
 persist.sys.fstrim.enable=true
 persist.sys.enable_iop=false
