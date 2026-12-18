@@ -234,8 +234,13 @@
     <!-- Использовать /dev/input/event для обнаружения гарнитуры -->
     <bool name="config_useDevInputEventForAudioJack">true</bool>
 
-    <!-- Безопасная громкость наушников. Без изменений -->
-    <integer name="config_safe_media_volume_index">8</integer>
+    <!-- Безопасная громкость наушников (масштабирована под 25 шагов media_vol_steps) -->
+    <integer name="config_safe_media_volume_index">16</integer>
+
+    <!-- Более плавное ослабление на шагах 1-3 для BT Absolute Volume (громкие наушники) -->
+    <fraction name="config_prescaleAbsoluteVolume_index1">50%</fraction>
+    <fraction name="config_prescaleAbsoluteVolume_index2">70%</fraction>
+    <fraction name="config_prescaleAbsoluteVolume_index3">85%</fraction>
 
     <!-- Поддержка необработанного аудиоисточника -->
     <bool name="config_supportAudioSourceUnprocessed">true</bool>

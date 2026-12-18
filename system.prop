@@ -8,18 +8,9 @@
 # Audio & Volume Steps
 # ═══════════════════════════════════════════════════════════════
 ro.config.media_vol_steps=25
+ro.config.media_vol_default=15
 ro.config.vc_call_vol_steps=11
 ro.config.alarm_vol_steps=25
-
-# ═══════════════════════════════════════════════════════════════
-# Bluetooth Audio Volume (Устранение тихого звука)
-# ═══════════════════════════════════════════════════════════════
-# Отключить Absolute Volume на уровне Android Framework
-bluetooth.audio.absolute.volume=false
-
-# Отключить принудительное ограничение громкости (EU safe volume limit)
-ro.config.safe_media_volume=false
-ro.config.media_vol_default=15
 
 # ═══════════════════════════════════════════════════════════════
 # Dexopt — speed-profile для eMMC (Ограничение износа диска)

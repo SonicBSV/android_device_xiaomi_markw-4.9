@@ -354,7 +354,7 @@
         <headphone-virtualizer-steerer-source-distance value="4"/>
       </endpoint_type>
       <endpoint_type id="headphone">
-        <ieq-enable value="true"/>
+        <ieq-enable value="false"/>
         <ieq-amount value="5"/>
         <include preset="ieq_balanced"/>
         <calibration-boost value="0"/>
@@ -364,14 +364,14 @@
         <mi-virtualizer-binaural-steering-enable value="false"/>
         <peak-value value="256"/>
         <surround-decoder-enable value="false"/>
-        <surround-boost value="80"/>
-        <volmax-boost value="16"/>
+        <surround-boost value="0"/>
+        <volmax-boost value="0"/>
         <volume-leveler-enable value="false"/>
         <volume-leveler-amount value="0"/>
         <volume-leveler-in-target value="-256"/>
         <volume-leveler-out-target value="-256"/>
         <graphic-equalizer-enable value="true"/>
-        <virtualizer-enable value="true"/>
+        <virtualizer-enable value="false"/>
         <bass-enhancer-enable value="false"/>
         <virtual-bass-process-enable value="false"/>
         <hearing-protection-enable value="false"/>
@@ -563,7 +563,7 @@
         <peak-value value="256"/>
         <surround-decoder-enable value="false"/>
         <surround-boost value="0"/>
-        <volmax-boost value="32"/>
+        <volmax-boost value="0"/>
         <volume-leveler-enable value="false"/>
         <volume-leveler-amount value="0"/>
         <volume-leveler-in-target value="-256"/>
@@ -662,7 +662,7 @@
         <peak-value value="256"/>
         <surround-decoder-enable value="false"/>
         <surround-boost value="0"/>
-        <volmax-boost value="32"/>
+        <volmax-boost value="0"/>
         <volume-leveler-enable value="false"/>
         <volume-leveler-amount value="0"/>
         <volume-leveler-in-target value="-256"/>

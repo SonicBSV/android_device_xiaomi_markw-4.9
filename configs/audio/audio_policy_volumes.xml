@@ -92,33 +92,32 @@
 
     <!-- ═══════════════════════════════════════════════════════════════
          AUDIO_STREAM_MUSIC (Мультимедиа / Музыка / YouTube)
-         КРИТИЧНО ДЛЯ BLUETOOTH НАУШНИКОВ!
-         Заменены ссылки "DEFAULT_MEDIA_VOLUME_CURVE".
-         Новая логарифмическая кривая:
-         - Шаг 1: -50dB (достаточно тихо для фона)
-         - Шаг 33: -32dB (комфортный средний уровень)
-         - Шаг 66: -14dB (высокая громкость)
-         - Шаг 100: 0dB (ЧИСТЫЙ МАКСИМУМ БЕЗ ОГРАНИЧЕНИЙ)
+         DEVICE_CATEGORY_HEADSET используется для 3.5 мм, BT A2DP и
+         BT A2DP Headphones (BT A2DP Speaker использует SPEAKER).
+         - 1%: -54 dB (комфортный тихий минимум для громких наушников)
+         - 20%: -38 dB
+         - 60% (шаг 15/25 по умолчанию): -15 dB (уровень ~AOSP 10/15)
+         - 100%: 0 dB (чистый максимум без клиппинга)
          ═══════════════════════════════════════════════════════════════ -->
     <volume stream="AUDIO_STREAM_MUSIC" deviceCategory="DEVICE_CATEGORY_HEADSET">
-        <point>1,-5000</point>
-        <point>33,-3200</point>
-        <point>66,-1400</point>
+        <point>1,-5400</point>
+        <point>20,-3800</point>
+        <point>60,-1500</point>
         <point>100,0</point>
     </volume>
     <volume stream="AUDIO_STREAM_MUSIC" deviceCategory="DEVICE_CATEGORY_SPEAKER"
                                         ref="DEFAULT_DEVICE_CATEGORY_SPEAKER_VOLUME_CURVE"/>
     <volume stream="AUDIO_STREAM_MUSIC" deviceCategory="DEVICE_CATEGORY_EARPIECE">
-        <point>1,-5000</point>
-        <point>33,-3200</point>
-        <point>66,-1400</point>
+        <point>1,-5400</point>
+        <point>20,-3800</point>
+        <point>60,-1500</point>
         <point>100,0</point>
     </volume>
-    <!-- EXT_MEDIA используется Android для Bluetooth-колонок и A2DP-наушников -->
+    <!-- EXT_MEDIA используется для LINE, AUX_DIGITAL и USB_DEVICE -->
     <volume stream="AUDIO_STREAM_MUSIC" deviceCategory="DEVICE_CATEGORY_EXT_MEDIA">
-        <point>1,-5000</point>
-        <point>33,-3200</point>
-        <point>66,-1400</point>
+        <point>1,-5400</point>
+        <point>20,-3800</point>
+        <point>60,-1500</point>
         <point>100,0</point>
     </volume>
     <volume stream="AUDIO_STREAM_MUSIC" deviceCategory="DEVICE_CATEGORY_HEARING_AID"

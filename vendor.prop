@@ -62,7 +62,6 @@ vendor.fastrpc.disable.adsprpcd_sensorspd.daemon=1
 # ═══════════════════════════════════════════════════════════════
 # Bluetooth
 # ═══════════════════════════════════════════════════════════════
-persist.bluetooth.absvol.feature=false
 persist.bluetooth.a2dp_offload.cap=sbc-aac
 persist.bluetooth.a2dp_offload.disabled=true
 vendor.audio.feature.a2dp_offload.enable=false
