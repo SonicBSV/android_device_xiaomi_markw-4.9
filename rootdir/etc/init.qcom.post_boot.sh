@@ -209,12 +209,10 @@ write /sys/module/lpm_levels/parameters/sleep_disabled 0
 for queue in /sys/block/mmcblk0/queue /sys/block/mmcblk1/queue; do
     [ -d "$queue" ] || continue
 
-    if grep -q maple "$queue/scheduler" 2>/dev/null; then
-        write_str "$queue/scheduler" "maple"
+    if grep -q deadline "$queue/scheduler" 2>/dev/null; then
+        write_str "$queue/scheduler" "deadline"
     elif grep -q bfq "$queue/scheduler" 2>/dev/null; then
         write_str "$queue/scheduler" "bfq"
-    elif grep -q deadline "$queue/scheduler" 2>/dev/null; then
-        write_str "$queue/scheduler" "deadline"
     fi
 
     write "$queue/read_ahead_kb" 128
