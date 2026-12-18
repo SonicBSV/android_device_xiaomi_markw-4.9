@@ -6,6 +6,7 @@
 # ═══════════════════════════════════════════════════════════════
 # Audio
 # ═══════════════════════════════════════════════════════════════
+af.fast_track_multiplier=1
 audio.deep_buffer.media=true
 audio.offload.min.duration.secs=30
 audio.offload.video=true
@@ -28,10 +29,9 @@ vendor.audio.offload.track.enable=false
 vendor.audio.parser.ip.buffer.size=262144
 vendor.audio.playback.mch.downsample=true
 vendor.audio.safx.pbe.enabled=true
-vendor.audio.spkr_prot.tx.sampling_rate=48000
 vendor.audio.tunnel.encode=false
 vendor.audio_hal.period_size=192
-vendor.audio.read.wsatz.type=true
+vendor.audio.read.wsatz.type=false
 vendor.voice.conc.fallbackpath=deep-buffer
 vendor.voice.path.for.pcm.voip=true
 vendor.voice.playback.conc.disabled=true
@@ -41,8 +41,8 @@ vendor.voice.voip.conc.disabled=true
 # ═══════════════════════════════════════════════════════════════
 # Audio features
 # ═══════════════════════════════════════════════════════════════
-vendor.audio.feature.anc_headset.enable=true
-vendor.audio.feature.compress_meta_data.enable=false
+vendor.audio.feature.anc_headset.enable=false
+vendor.audio.feature.compress_meta_data.enable=true
 vendor.audio.feature.compr_voip.enable=true
 vendor.audio.feature.custom_stereo.enable=true
 vendor.audio.feature.fluence.enable=true
@@ -54,7 +54,8 @@ vendor.audio.feature.kpi_optimize.enable=true
 vendor.audio.feature.multi_voice_session.enable=true
 vendor.audio.feature.snd_mon.enable=true
 vendor.audio.feature.spkr_prot.enable=false
-vendor.audio.feature.src_trkn.enable=true
+vendor.audio.feature.src_trkn.enable=false
+vendor.audio.feature.wsa.enable=false
 persist.vendor.audio.speaker.prot.enable=false
 vendor.fastrpc.disable.adsprpcd_sensorspd.daemon=1
 
@@ -65,7 +66,6 @@ persist.bluetooth.absvol.feature=false
 persist.bluetooth.a2dp_offload.cap=sbc-aac
 persist.bluetooth.a2dp_offload.disabled=true
 vendor.audio.feature.a2dp_offload.enable=false
-persist.vendor.audio.a2dp.volume.boost=6
 persist.vendor.qcom.bluetooth.soc=pronto
 persist.vendor.qcom.bluetooth.enable.splita2dp=false
 ro.vendor.bluetooth.wipower=false

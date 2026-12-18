@@ -90,9 +90,6 @@ on post-fs
     write /proc/sys/vm/extra_free_kbytes 4096
     write /proc/sys/vm/watermark_scale_factor 50
     write /proc/sys/vm/laptop_mode 0
-    
-    # Отключение автоматической дефрагментации ОЗУ (сохраняет ядра A53)
-    write /proc/sys/vm/compaction_proactiveness 0
 
 on post-fs-data
     mkdir /data/vendor/qcam/ 0770 camera camera

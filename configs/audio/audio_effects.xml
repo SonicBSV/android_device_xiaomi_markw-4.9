@@ -101,13 +101,4 @@
             <apply effect="ns"/>
         </stream>
     </preprocess>
-    <!-- ═══════════════════════════════════════════════════════════════
-         POST-PROCESS — Усиление громкости для BT A2DP и музыки
-         loudness_enhancer даёт +6-12 дБ без клиппинга
-         ═══════════════════════════════════════════════════════════════ -->
-    <postprocess>
-        <stream type="music">
-            <apply effect="loudness_enhancer"/>
-        </stream>
-    </postprocess>
 </audio_effects_conf>

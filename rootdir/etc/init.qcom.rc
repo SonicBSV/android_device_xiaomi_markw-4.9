@@ -204,10 +204,10 @@ on boot
     mkdir /dev/socket/qmux_radio 0770 radio radio
     chmod 2770 /dev/socket/qmux_radio
 
-    mkdir /persist/drm 0770 system system
+    mkdir /mnt/vendor/persist/drm 0770 system system
     mkdir /mnt/vendor/persist/bluetooth 0770 bluetooth bluetooth
-    mkdir /persist/misc 0770 system system
-    mkdir /persist/alarm 0770 system system
+    mkdir /mnt/vendor/persist/misc 0770 system system
+    mkdir /mnt/vendor/persist/alarm 0770 system system
     mkdir /mnt/vendor/persist/time 0770 system system
     mkdir /mnt/vendor/persist/secnvm 0770 system system
 
@@ -248,12 +248,9 @@ on post-fs-data
     mkdir /data/vendor/radio 0770 system radio
     mkdir /data/vendor/modem_config 0570 radio root
 
-    chown system system /persist/WCNSS_qcom_wlan_nv.bin
-
     # Location
     mkdir /data/vendor/location 0770 gps gps
     mkdir /data/vendor/location/mq 0770 gps gps
-    mkdir /data/vendor/location/xtwifi 0770 gps gps
     mkdir /dev/socket/location 0770 gps gps
     mkdir /dev/socket/location/mq 0770 gps gps
     mkdir /dev/socket/location/xtra 0770 gps gps
@@ -314,7 +311,7 @@ on property:vold.post_fs_data_done=1
 # Boot completed — минимальные действия
 on property:sys.boot_completed=1
     setprop vendor.powerhal.init 1
-    write /dev/kmsg "Boot completed "
+    write /dev/kmsg "Boot completed"
     start vendor.camera-provider-2-4
 
 # DSDS — Перезапуск qcrild при смене активной карты
