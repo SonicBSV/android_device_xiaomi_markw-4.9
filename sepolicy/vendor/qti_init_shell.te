@@ -6,6 +6,7 @@ allow qti_init_shell proc_page_cluster:file { open write };
 
 # Postboot
 allow qti_init_shell sysfs:file { write setattr };
+allow qti_init_shell sysfs_kgsl:file w_file_perms;
 
 allow qti_init_shell system_data_file:file getattr;
 

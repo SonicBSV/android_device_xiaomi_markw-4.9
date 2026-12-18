@@ -158,11 +158,12 @@ on property:init.svc.vendor.charger=running
     start thermal-engine
 
 on boot
-    # Разрешаем изменять инпут буст системе
-    chown system system /sys/module/cpu_boost/parameters/input_boost_freq
-    chown system system /sys/module/cpu_boost/parameters/input_boost_ms
+    # Разрешаем изменять инпут буст системе (владелец root для perf-hal-2-2)
+    chown root system /sys/module/cpu_boost/parameters/input_boost_freq
+    chown root system /sys/module/cpu_boost/parameters/input_boost_ms
     chmod 0664 /sys/module/cpu_boost/parameters/input_boost_freq
-    chown system system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+    chmod 0664 /sys/module/cpu_boost/parameters/input_boost_ms
+    chown root system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
     chmod 0664 /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
     
     # Права для cpuset
