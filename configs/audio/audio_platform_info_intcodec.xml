@@ -62,7 +62,6 @@
     </config_params>
     <acdb_ids>
         <device name="SND_DEVICE_IN_HANDSET_MIC" acdb_id="1"/>
-        <device name="SND_DEVICE_IN_HANDSET_STEREO_DMIC" acdb_id="1"/>
         <device name="SND_DEVICE_OUT_SPEAKER_WSA" acdb_id="14"/>
         <device name="SND_DEVICE_OUT_SPEAKER_AND_USB_HEADSET" acdb_id="14"/>
         <device name="SND_DEVICE_OUT_SPEAKER_REVERSE" acdb_id="135"/>
@@ -144,8 +143,8 @@
         <device name="SND_DEVICE_IN_VOICE_REC_DMIC_FLUENCE" interface="TERT_MI2S_TX"/>
         <device name="SND_DEVICE_IN_AANC_HANDSET_MIC" interface="TERT_MI2S_TX"/>
         <device name="SND_DEVICE_IN_QUAD_MIC" interface="TERT_MI2S_TX"/>
-        <device name="SND_DEVICE_IN_HANDSET_STEREO_DMIC" interface="TERT_MI2S_TX"/>
-        <device name="SND_DEVICE_IN_SPEAKER_STEREO_DMIC" interface="TERT_MI2S_TX"/>
+        <device name="SND_DEVICE_IN_HANDSET_DMIC_STEREO" interface="TERT_MI2S_TX"/>
+        <device name="SND_DEVICE_IN_SPEAKER_DMIC_STEREO" interface="TERT_MI2S_TX"/>
         <device name="SND_DEVICE_IN_CAPTURE_VI_FEEDBACK" interface="SENARY_MI2S_TX"/>
         <device name="SND_DEVICE_IN_CAPTURE_VI_FEEDBACK_MONO_1" interface="SENARY_MI2S_TX"/>
         <device name="SND_DEVICE_IN_CAPTURE_VI_FEEDBACK_MONO_2" interface="SENARY_MI2S_TX"/>
@@ -346,14 +345,14 @@
                         channel_mapping="AUDIO_MICROPHONE_CHANNEL_MAPPING_PROCESSED"/>
                 </snd_dev>
 
-                <snd_dev in_snd_device="SND_DEVICE_IN_HANDSET_STEREO_DMIC">
+                <snd_dev in_snd_device="SND_DEVICE_IN_HANDSET_DMIC_STEREO">
                     <mic_info mic_device_id="builtin_mic_1"
                         channel_mapping="AUDIO_MICROPHONE_CHANNEL_MAPPING_PROCESSED"/>
                     <mic_info mic_device_id="builtin_mic_2"
                         channel_mapping="AUDIO_MICROPHONE_CHANNEL_MAPPING_PROCESSED"/>
                 </snd_dev>
 
-                <snd_dev in_snd_device="SND_DEVICE_IN_SPEAKER_STEREO_DMIC">
+                <snd_dev in_snd_device="SND_DEVICE_IN_SPEAKER_DMIC_STEREO">
                     <mic_info mic_device_id="builtin_mic_1"
                         channel_mapping="AUDIO_MICROPHONE_CHANNEL_MAPPING_PROCESSED"/>
                     <mic_info mic_device_id="builtin_mic_2"

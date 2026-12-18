@@ -30,7 +30,7 @@
             android:title="@string/headphone_gain" />
 
         <org.lineageos.settings.preferences.SecureSettingCustomSeekBarPreference
-            android:defaultValue="0"
+            android:defaultValue="12"
             android:key="microphone_gain"
             android:max="20"
             app:min="-10"

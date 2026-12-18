@@ -68,7 +68,7 @@ public class BootCompletedReceiver extends BroadcastReceiver {
                 SoundControlSettings.PREF_HEADPHONE_GAIN, 4);
         FileUtils.setValue(SoundControlSettings.HEADPHONE_GAIN_PATH, gain + " " + gain);
         FileUtils.setValue(SoundControlSettings.MICROPHONE_GAIN_PATH, Settings.Secure.getInt(context.getContentResolver(),
-                SoundControlSettings.PREF_MICROPHONE_GAIN, 0));
+                SoundControlSettings.PREF_MICROPHONE_GAIN, 12));
         FileUtils.setValue(SoundControlSettings.SPEAKER_GAIN_PATH, Settings.Secure.getInt(context.getContentResolver(),
                 SoundControlSettings.PREF_SPEAKER_GAIN, 0));
     }
