@@ -43,29 +43,68 @@ Release Date | November 2016
 Kernel
 ======
 
-This device tree builds against the unified Xiaomi msm8953 4.19 kernel:
+The device tree builds against one of two kernel variants, selected at
+build time with the `MARKW_KERNEL_VERSION` environment variable:
 
-    https://github.com/SonicBSV/android_kernel_xiaomi_msm8953-4.9
+| Variant | Kernel | Repository | Path in tree |
+| --- | --- | --- | --- |
+| `4.19` (default) | unified Xiaomi msm8953 kernel with SUSFS/KernelSU for lineage-20 | `SonicBSV/android_kernel_xiaomi_msm8953-4.19` | `kernel/xiaomi/msm8953` |
+| `4.9` | legacy markw kernel | `SonicBSV/android_kernel_xiaomi_markw-4.9` | `kernel/xiaomi/markw` |
 
-Place it in your Android tree at `kernel/xiaomi/msm8953`, e.g. in
+Default (unified 4.19 kernel):
+
+    mka bacon
+
+Legacy 4.9 kernel:
+
+    export MARKW_KERNEL_VERSION=4.9
+    mka bacon
+
+(`MARKW_KERNEL_VERSION` can also be passed as a make variable:
+`m MARKW_KERNEL_VERSION=4.9 bacon`. Unset or any value other than `4.9`
+selects the unified 4.19 variant.)
+
+Place the selected kernel in your Android tree, e.g. in
 `.repo/local_manifests/xml`:
 
+    <!-- unified 4.19 kernel (default) -->
     <project path="kernel/xiaomi/msm8953"
-             name="SonicBSV/android_kernel_xiaomi_msm8953-4.9"
+             name="SonicBSV/android_kernel_xiaomi_msm8953-4.19"
              revision="arena/a132e9a2-android-kernel-xiaomi-msm8953" />
 
-BoardConfig.mk points at it via `TARGET_KERNEL_SOURCE` and builds the
-config exactly like the kernel's standalone `build.sh`:
+    <!-- legacy 4.9 kernel -->
+    <project path="kernel/xiaomi/markw"
+             name="SonicBSV/android_kernel_xiaomi_markw-4.9"
+             revision="master" />
 
+Per-variant kernel configuration (BoardConfig.mk):
+
+    # 4.19: base defconfig + fragments, same merge as build.sh
     TARGET_KERNEL_CONFIG := \
         vendor/msm8953-perf_defconfig \
         vendor/mi8953.config \
         vendor/ksu.config
 
+    # 4.9: legacy markw defconfig
+    TARGET_KERNEL_CONFIG := vendor/markw_defconfig
+
+HAL synchronization: audio (`qcom-caf/audio`), display
+(`qcom-caf/display`), media (`qcom-caf/media`) and camera
+(`camera/QCamera2`) HALs are all built from source in this tree.
+`BoardConfig.mk` sets `TARGET_KERNEL_HEADERS := $(TARGET_KERNEL_SOURCE)/include`,
+so the HALs always compile against the UAPI headers of the kernel
+variant that was selected - each build stays fully synchronized with its
+kernel, with complete backward compatibility between variants (same
+blobs, same boot image layout, same partitions, same fstab). Kernel
+extras such as KernelSU/SUSFS fragments (`vendor/ksu.config`,
+`vendor/mi8953.config`) apply only to the 4.19 variant; the 4.9 variant
+uses its own `vendor/markw_defconfig` unchanged.
+
 The resulting `Image.gz-dtb` embeds the DTBs of every enabled device,
 including `markw-titanium.dtb` (qcom,board-id <0x1000b 1>), so the
-bootloader picks the right one by board id.
+bootloader picks the right one by board id. The same image name is used
+for both kernel variants.
 
-The kernel can also be built standalone with `./build.sh` (see the
-kernel repo) and used as `TARGET_PREBUILT_KERNEL` if you prefer not to
+Either kernel can also be built standalone with `./build.sh` (see the
+kernel repos) and used as `TARGET_PREBUILT_KERNEL` if you prefer not to
 build it inline.

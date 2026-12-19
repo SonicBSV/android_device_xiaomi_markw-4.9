@@ -44,13 +44,43 @@ TARGET_SYSTEM_PROP := $(DEVICE_PATH)/system.prop
 TARGET_VENDOR_PROP := $(DEVICE_PATH)/vendor.prop
 
 # Kernel
+#
+# Dual kernel variants - selected at build time with the environment
+# variable MARKW_KERNEL_VERSION (default when unset: 4.19):
+#
+#   export MARKW_KERNEL_VERSION=4.9    # legacy markw kernel
+#   export MARKW_KERNEL_VERSION=4.19   # unified msm8953 kernel (default)
+#
+# Both variants boot the same Image.gz-dtb name, base and cmdline, so
+# recovery/flash tooling is identical. The audio, display, media and
+# camera HALs are built from source in this tree and follow the selected
+# kernel via TARGET_KERNEL_HEADERS, keeping every interface synchronized
+# with the kernel it is built for (see README for details).
+MARKW_KERNEL_VERSION ?= 4.19
+
+ifeq ($(MARKW_KERNEL_VERSION),4.9)
+# Legacy Xiaomi markw 4.9 kernel
+# (SonicBSV/android_kernel_xiaomi_markw-4.9). Place it at
+# kernel/xiaomi/markw (see README).
+TARGET_KERNEL_SOURCE := kernel/xiaomi/markw
+TARGET_KERNEL_VERSION := 4.9
+TARGET_KERNEL_CONFIG := vendor/markw_defconfig
+else
 # Unified msm8953 4.19 kernel (SonicBSV/android_kernel_xiaomi_msm8953-4.19):
 # base defconfig + fragments, same merge as the kernel's build.sh.
 # Place the kernel repo at kernel/xiaomi/msm8953 (see README).
+TARGET_KERNEL_SOURCE := kernel/xiaomi/msm8953
+# TARGET_KERNEL_VERSION is auto-detected from the kernel Makefile (4.19)
 TARGET_KERNEL_CONFIG := \
     vendor/msm8953-perf_defconfig \
     vendor/mi8953.config \
     vendor/ksu.config
+endif
+
+# Source-built HALs (qcom-caf audio/display/media, QCamera2) compile
+# against the UAPI headers of the selected kernel variant.
+TARGET_KERNEL_HEADERS := $(TARGET_KERNEL_SOURCE)/include
+
 BOARD_KERNEL_BASE := 0x80000000
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidboot.bootdevice=7824900.sdhci earlycon=msm_hsl_uart,0x78af000 loop.max_part=7 androidboot.usbconfigfs=true
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/7824900.sdhci
@@ -58,8 +88,6 @@ BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 #BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE :=  2048
 BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x01000000 --tags_offset 0x00000100
-TARGET_KERNEL_SOURCE := kernel/xiaomi/msm8953
-# TARGET_KERNEL_VERSION is auto-detected from the kernel Makefile (4.19)
 
 # ART
 ART_BUILD_TARGET_NDEBUG := true
