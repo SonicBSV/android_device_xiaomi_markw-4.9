@@ -25,10 +25,10 @@ libmm-vidc-def += -D_TARGET_KERNEL_VERSION_49_
 # ---------------------------------------------------------------------------------
 
 libmm-vidc-inc      := $(LOCAL_PATH)/inc
+libmm-vidc-inc      += $(LIBION_HEADER_PATHS)
 libmm-vidc-inc      += $(call project-path-for,qcom-media)/mm-core/inc
 libmm-vidc-inc      += $(call project-path-for,qcom-media)/libc2dcolorconvert
 libmm-vidc-inc      += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include
-libmm-vidc-inc      += $(LIBION_HEADER_PATHS)
 
 LOCAL_MODULE                    := libOmxVidcCommon
 LOCAL_MODULE_TAGS               := optional

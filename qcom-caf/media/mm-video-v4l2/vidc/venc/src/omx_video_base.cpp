@@ -97,15 +97,15 @@ ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #define MEM_HEAP_ID ION_SECURE_HEAP_ID
 #define SECURE_ALIGN SZ_4K
-#define SECURE_FLAGS_INPUT_BUFFER (ION_SECURE | ION_FLAG_CP_PIXEL)
-#define SECURE_FLAGS_OUTPUT_BUFFER (ION_SECURE | ION_FLAG_CP_BITSTREAM)
+#define SECURE_FLAGS_INPUT_BUFFER (ION_FLAG_SECURE | ION_FLAG_CP_PIXEL)
+#define SECURE_FLAGS_OUTPUT_BUFFER (ION_FLAG_SECURE | ION_FLAG_CP_BITSTREAM)
 
 #else //SLAVE_SIDE_CP
 
 #define MEM_HEAP_ID ION_CP_MM_HEAP_ID
 #define SECURE_ALIGN SZ_1M
-#define SECURE_FLAGS_INPUT_BUFFER ION_SECURE
-#define SECURE_FLAGS_OUTPUT_BUFFER ION_SECURE
+#define SECURE_FLAGS_INPUT_BUFFER ION_FLAG_SECURE
+#define SECURE_FLAGS_OUTPUT_BUFFER ION_FLAG_SECURE
 
 #endif
 
@@ -2666,6 +2666,7 @@ OMX_ERRORTYPE  omx_video::use_input_buffer(
                     DEBUG_PRINT_ERROR("ERROR: mmap() Failed");
                     m_pInput_pmem[i].buffer = NULL;
                     close(m_pInput_pmem[i].fd);
+                    m_pInput_pmem[i].fd = -1;
 #ifdef USE_ION
                     free_ion_memory(&m_pInput_ion[i]);
 #endif
@@ -2864,6 +2865,7 @@ OMX_ERRORTYPE  omx_video::use_output_buffer(
                         DEBUG_PRINT_ERROR("ERROR: mmap() Failed");
                         m_pOutput_pmem[i].buffer = NULL;
                         close(m_pOutput_pmem[i].fd);
+                        m_pOutput_pmem[i].fd = -1;
 #ifdef USE_ION
                         free_ion_memory(&m_pOutput_ion[i]);
 #endif
@@ -3014,7 +3016,7 @@ OMX_ERRORTYPE omx_video::free_input_buffer(OMX_BUFFERHEADERTYPE *bufferHdr)
             }
         }
 
-        if (m_pInput_pmem[index].fd > 0 && input_use_buffer == false) {
+        if (m_pInput_pmem[index].fd >= 0 && input_use_buffer == false) {
             DEBUG_PRINT_LOW("FreeBuffer:: i/p AllocateBuffer case");
             if(!secure_session) {
                 munmap (m_pInput_pmem[index].buffer,m_pInput_pmem[index].size);
@@ -3027,7 +3029,7 @@ OMX_ERRORTYPE omx_video::free_input_buffer(OMX_BUFFERHEADERTYPE *bufferHdr)
             free_ion_memory(&m_pInput_ion[index]);
 #endif
             m_pInput_pmem[index].fd = -1;
-        } else if (m_pInput_pmem[index].fd > 0 && (input_use_buffer == true &&
+        } else if (m_pInput_pmem[index].fd >= 0 && (input_use_buffer == true &&
                     m_use_input_pmem == OMX_FALSE)) {
             DEBUG_PRINT_LOW("FreeBuffer:: i/p Heap UseBuffer case");
             if (dev_free_buf(&m_pInput_pmem[index],PORT_INDEX_IN) != true) {
@@ -3067,7 +3069,7 @@ OMX_ERRORTYPE omx_video::free_output_buffer(OMX_BUFFERHEADERTYPE *bufferHdr)
     }
 
     if (index < m_sOutPortDef.nBufferCountActual && m_pOutput_pmem) {
-        if (m_pOutput_pmem[index].fd > 0 && output_use_buffer == false ) {
+        if (m_pOutput_pmem[index].fd >= 0 && output_use_buffer == false ) {
             DEBUG_PRINT_LOW("FreeBuffer:: o/p AllocateBuffer case");
             if(!secure_session) {
                 munmap (m_pOutput_pmem[index].buffer,
@@ -3090,7 +3092,7 @@ OMX_ERRORTYPE omx_video::free_output_buffer(OMX_BUFFERHEADERTYPE *bufferHdr)
 
             m_pOutput_pmem[index].buffer = NULL;
             m_pOutput_pmem[index].fd = -1;
-        } else if ( m_pOutput_pmem[index].fd > 0 && (output_use_buffer == true
+        } else if ( m_pOutput_pmem[index].fd >= 0 && (output_use_buffer == true
                     && m_use_output_pmem == OMX_FALSE)) {
             DEBUG_PRINT_LOW("FreeBuffer:: o/p Heap UseBuffer case");
             if (dev_free_buf(&m_pOutput_pmem[index],PORT_INDEX_OUT) != true) {
@@ -3291,6 +3293,7 @@ OMX_ERRORTYPE  omx_video::allocate_input_buffer(
                 DEBUG_PRINT_ERROR("ERROR: mmap FAILED= %d", errno);
                 m_pInput_pmem[i].buffer = NULL;
                 close(m_pInput_pmem[i].fd);
+                m_pInput_pmem[i].fd = -1;
 #ifdef USE_ION
                 free_ion_memory(&m_pInput_ion[i]);
 #endif
@@ -3467,6 +3470,7 @@ OMX_ERRORTYPE  omx_video::allocate_output_buffer(
                     DEBUG_PRINT_ERROR("ERROR: MMAP_FAILED in o/p alloc buffer");
                     m_pOutput_pmem[i].buffer = NULL;
                     close (m_pOutput_pmem[i].fd);
+                    m_pOutput_pmem[i].fd = -1;
 #ifdef USE_ION
                     free_ion_memory(&m_pOutput_ion[i]);
 #endif
@@ -4888,7 +4892,7 @@ int omx_video::alloc_map_ion_memory(int size,
         alloc_data->heap_id_mask = ION_HEAP(MEM_HEAP_ID);
 #else
         alloc_data->heap_id_mask = (ION_HEAP(MEM_HEAP_ID) |
-                                 ION_HEAP(ION_IOMMU_HEAP_ID));
+                                 ION_HEAP(ION_SYSTEM_HEAP_ID));
 #endif
         DEBUG_PRINT_HIGH("ION ALLOC unsec buf: size %u align %u flags %x",
                 (unsigned int)alloc_data->len, (unsigned int)alloc_data->align,
@@ -4898,24 +4902,33 @@ int omx_video::alloc_map_ion_memory(int size,
     alloc_data->flags &= (~ION_FLAG_CACHED);
 #endif
 
-    rc = ioctl(ion_device_fd,ION_IOC_ALLOC,alloc_data);
-    if (rc || !alloc_data->handle) {
+    rc = markw_ion_alloc(ion_device_fd, alloc_data, fd_data);
+    if (rc || (!alloc_data->handle && fd_data->fd < 0)) {
         DEBUG_PRINT_ERROR("ION ALLOC memory failed 0x%x", rc);
         alloc_data->handle = 0;
+        if (fd_data->fd >= 0) {
+            close(fd_data->fd);
+            fd_data->fd = -1;
+        }
         close(ion_device_fd);
         ion_device_fd = -1;
         return ion_device_fd;
     }
     fd_data->handle = alloc_data->handle;
-    rc = ioctl(ion_device_fd,ION_IOC_MAP,fd_data);
+    rc = markw_ion_map(ion_device_fd, fd_data);
     if (rc) {
         DEBUG_PRINT_ERROR("ION MAP failed ");
         buf_ion_info.ion_alloc_data = *alloc_data;
         buf_ion_info.ion_device_fd = ion_device_fd;
         buf_ion_info.fd_ion_data = *fd_data;
+        /* free_ion_memory does not close the separately owned data fd. */
+        if (fd_data->fd >= 0)
+            close(fd_data->fd);
         free_ion_memory(&buf_ion_info);
-        fd_data->fd =-1;
-        ion_device_fd =-1;
+        alloc_data->handle = 0;
+        fd_data->handle = 0;
+        fd_data->fd = -1;
+        ion_device_fd = -1;
     }
     return ion_device_fd;
 }
@@ -4926,14 +4939,17 @@ void omx_video::free_ion_memory(struct venc_ion *buf_ion_info)
         DEBUG_PRINT_ERROR("Invalid input to free_ion_memory");
         return;
     }
-    if (ioctl(buf_ion_info->ion_device_fd,ION_IOC_FREE,
-                &buf_ion_info->ion_alloc_data.handle)) {
-        DEBUG_PRINT_ERROR("ION free failed ");
-        return;
+    if (buf_ion_info->ion_device_fd >= 0) {
+        if (markw_ion_free(buf_ion_info->ion_device_fd,
+                    buf_ion_info->ion_alloc_data.handle)) {
+            DEBUG_PRINT_ERROR("ION free failed ");
+        }
+        /* The device fd is owned here even when the handle free fails. */
+        close(buf_ion_info->ion_device_fd);
     }
-    close(buf_ion_info->ion_device_fd);
     buf_ion_info->ion_alloc_data.handle = 0;
     buf_ion_info->ion_device_fd = -1;
+    buf_ion_info->fd_ion_data.handle = 0;
     buf_ion_info->fd_ion_data.fd = -1;
 }
 #endif

@@ -70,7 +70,7 @@ else
 # base defconfig + fragments, same merge as the kernel's build.sh.
 # Place the kernel repo at kernel/xiaomi/msm8953 (see README).
 TARGET_KERNEL_SOURCE := kernel/xiaomi/msm8953
-# TARGET_KERNEL_VERSION is auto-detected from the kernel Makefile (4.19)
+TARGET_KERNEL_VERSION := 4.19
 TARGET_KERNEL_CONFIG := \
     vendor/msm8953-perf_defconfig \
     vendor/mi8953.config \
@@ -80,6 +80,10 @@ endif
 # Source-built HALs (qcom-caf audio/display/media, QCamera2) compile
 # against the UAPI headers of the selected kernel variant.
 TARGET_KERNEL_HEADERS := $(TARGET_KERNEL_SOURCE)/include
+
+# AOSP libion supplies the pre-4.12 ION allocation UAPI used by the QCOM
+# media/camera HALs. These paths must precede the selected kernel headers.
+LIBION_HEADER_PATHS := system/memory/libion/include system/memory/libion/kernel-headers
 
 BOARD_KERNEL_BASE := 0x80000000
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidboot.bootdevice=7824900.sdhci earlycon=msm_hsl_uart,0x78af000 loop.max_part=7 androidboot.usbconfigfs=true

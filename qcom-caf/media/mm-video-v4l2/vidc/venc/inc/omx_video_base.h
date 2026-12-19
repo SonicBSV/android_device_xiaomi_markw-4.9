@@ -84,7 +84,7 @@ static const char* MEM_DEVICE = "/dev/ion";
 #define MEM_HEAP_ID ION_CAMERA_HEAP_ID
 #else
 #ifdef _MSM8974_
-#define MEM_HEAP_ID ION_IOMMU_HEAP_ID
+#define MEM_HEAP_ID ION_SYSTEM_HEAP_ID
 #else
 #define MEM_HEAP_ID ION_CP_MM_HEAP_ID
 #endif

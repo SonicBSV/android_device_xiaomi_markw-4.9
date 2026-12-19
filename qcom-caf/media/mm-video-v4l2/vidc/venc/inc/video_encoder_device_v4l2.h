@@ -491,6 +491,7 @@ class venc_dev
         bool is_camera_source_ubwc;
         bool is_csc_enabled;
         OMX_U32 fd_list[64];
+        bool fd_list_used[64];
 
     private:
         OMX_U32                             m_codec;
@@ -576,7 +577,7 @@ class venc_dev
         bool venc_set_batch_size(OMX_U32 size);
         bool venc_calibrate_gop();
         bool venc_set_vqzip_defaults();
-        int venc_get_index_from_fd(OMX_U32 ion_fd, OMX_U32 buffer_fd);
+        int venc_get_index_from_fd(int ion_fd, int buffer_fd);
         bool venc_validate_hybridhp_params(OMX_U32 layers, OMX_U32 bFrames, OMX_U32 count, int mode);
         bool venc_set_hierp_layers(OMX_U32 hierp_layers);
         bool venc_set_baselayerid(OMX_U32 baseid);

@@ -107,8 +107,6 @@ int QCamera3Memory::cacheOpsInternal(uint32_t index, unsigned int cmd, void *vad
     ATRACE_CALL();
     Mutex::Autolock lock(mLock);
 
-    struct ion_flush_data cache_inv_data;
-    struct ion_custom_data custom_data;
     int ret = OK;
 
     if (MM_CAMERA_MAX_NUM_FRAMES <= index) {
@@ -117,25 +115,17 @@ int QCamera3Memory::cacheOpsInternal(uint32_t index, unsigned int cmd, void *vad
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return BAD_INDEX;
     }
 
-    memset(&cache_inv_data, 0, sizeof(cache_inv_data));
-    memset(&custom_data, 0, sizeof(custom_data));
-    cache_inv_data.vaddr = vaddr;
-    cache_inv_data.fd = mMemInfo[index].fd;
-    cache_inv_data.handle = mMemInfo[index].handle;
-    cache_inv_data.length = (unsigned int)mMemInfo[index].size;
-    custom_data.cmd = cmd;
-    custom_data.arg = (unsigned long)&cache_inv_data;
-
-    LOGD("addr = %p, fd = %d, handle = %lx length = %d, ION Fd = %d",
-          cache_inv_data.vaddr, cache_inv_data.fd,
-         (unsigned long)cache_inv_data.handle, cache_inv_data.length,
-         mMemInfo[index].main_ion_fd);
-    ret = ioctl(mMemInfo[index].main_ion_fd, ION_IOC_CUSTOM, &custom_data);
+    LOGD("addr = %p, fd = %d, handle = %lx length = %zu, ION Fd = %d",
+         vaddr, mMemInfo[index].fd, (unsigned long)mMemInfo[index].handle,
+         mMemInfo[index].size, mMemInfo[index].main_ion_fd);
+    ret = markw_ion_cache_maintenance(mMemInfo[index].main_ion_fd,
+            mMemInfo[index].fd, mMemInfo[index].handle, vaddr,
+            (unsigned int)mMemInfo[index].size, cmd);
     if (ret < 0)
         LOGE("Cache Invalidate failed: %s\n", strerror(errno));
 
@@ -160,7 +150,7 @@ int QCamera3Memory::getFd(uint32_t index)
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         return BAD_INDEX;
     }
 
@@ -185,7 +175,7 @@ ssize_t QCamera3Memory::getSize(uint32_t index)
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         return BAD_INDEX;
     }
 
@@ -304,7 +294,6 @@ int QCamera3HeapMemory::allocOneBuffer(QCamera3MemInfo &memInfo,
         unsigned int heap_id, size_t size)
 {
     int rc = OK;
-    struct ion_handle_data handle_data;
     struct ion_allocation_data allocData;
     struct ion_fd_data ion_info_fd;
     int main_ion_fd = -1;
@@ -322,16 +311,15 @@ int QCamera3HeapMemory::allocOneBuffer(QCamera3MemInfo &memInfo,
     allocData.align = 4096;
     allocData.flags = ION_FLAG_CACHED;
     allocData.heap_id_mask = heap_id;
-    rc = ioctl(main_ion_fd, ION_IOC_ALLOC, &allocData);
+    rc = markw_ion_alloc(main_ion_fd, &allocData, &ion_info_fd);
     if (rc < 0) {
         LOGE("ION allocation for len %d failed: %s\n", allocData.len,
             strerror(errno));
         goto ION_ALLOC_FAILED;
     }
 
-    memset(&ion_info_fd, 0, sizeof(ion_info_fd));
     ion_info_fd.handle = allocData.handle;
-    rc = ioctl(main_ion_fd, ION_IOC_SHARE, &ion_info_fd);
+    rc = markw_ion_share(main_ion_fd, &ion_info_fd);
     if (rc < 0) {
         LOGE("ION map failed %s\n", strerror(errno));
         goto ION_MAP_FAILED;
@@ -344,10 +332,13 @@ int QCamera3HeapMemory::allocOneBuffer(QCamera3MemInfo &memInfo,
     return OK;
 
 ION_MAP_FAILED:
-    memset(&handle_data, 0, sizeof(handle_data));
-    handle_data.handle = ion_info_fd.handle;
-    ioctl(main_ion_fd, ION_IOC_FREE, &handle_data);
+    markw_ion_free(main_ion_fd, ion_info_fd.handle);
 ION_ALLOC_FAILED:
+    /* alloc/share ownership stays here until mmap succeeds. */
+    if (ion_info_fd.fd >= 0) {
+        close(ion_info_fd.fd);
+        ion_info_fd.fd = -1;
+    }
     close(main_ion_fd);
 ION_OPEN_FAILED:
     return NO_MEMORY;
@@ -365,17 +356,13 @@ ION_OPEN_FAILED:
  *==========================================================================*/
 void QCamera3HeapMemory::deallocOneBuffer(QCamera3MemInfo &memInfo)
 {
-    struct ion_handle_data handle_data;
-
     if (memInfo.fd >= 0) {
         close(memInfo.fd);
         memInfo.fd = -1;
     }
 
     if (memInfo.main_ion_fd >= 0) {
-        memset(&handle_data, 0, sizeof(handle_data));
-        handle_data.handle = memInfo.handle;
-        ioctl(memInfo.main_ion_fd, ION_IOC_FREE, &handle_data);
+        markw_ion_free(memInfo.main_ion_fd, memInfo.handle);
         close(memInfo.main_ion_fd);
         memInfo.main_ion_fd = -1;
     }
@@ -428,7 +415,7 @@ int32_t QCamera3HeapMemory::markFrameNumber(uint32_t index, uint32_t frameNumber
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not allocated", index);
         return BAD_INDEX;
     }
@@ -463,7 +450,7 @@ int32_t QCamera3HeapMemory::getFrameNumber(uint32_t index)
         return -1;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return -1;
     }
@@ -493,7 +480,7 @@ int32_t QCamera3HeapMemory::getOldestFrameNumber(uint32_t &bufIndex)
 
     for (uint32_t index = 0;
             index < mBufferCount; index++) {
-        if (mMemInfo[index].handle) {
+        if (mMemInfo[index].main_ion_fd >= 0) {
             if ((empty) || (!empty && oldest > mCurrentFrameNumbers[index]
                 && mCurrentFrameNumbers[index] != -1)) {
                 oldest = mCurrentFrameNumbers[index];
@@ -528,7 +515,7 @@ int32_t QCamera3HeapMemory::getBufferIndex(uint32_t frameNumber)
 
     for (uint32_t index = 0;
             index < mBufferCount; index++) {
-        if (mMemInfo[index].handle &&
+        if (mMemInfo[index].main_ion_fd >= 0 &&
                 mCurrentFrameNumbers[index] == (int32_t)frameNumber)
             return (int32_t)index;
     }
@@ -564,7 +551,7 @@ void *QCamera3HeapMemory::getPtr(uint32_t index)
  *==========================================================================*/
 int QCamera3HeapMemory::allocate(size_t size)
 {
-    unsigned int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
+    unsigned int heap_id_mask = 0x1 << ION_SYSTEM_HEAP_ID;
     uint32_t i;
     int rc = NO_ERROR;
 
@@ -623,7 +610,7 @@ ALLOC_FAILED:
  *==========================================================================*/
 int QCamera3HeapMemory::allocateOne(size_t size)
 {
-    unsigned int heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
+    unsigned int heap_id_mask = 0x1 << ION_SYSTEM_HEAP_ID;
     int rc = NO_ERROR;
 
     //Note that now we allow incremental allocation. In other words, we allow
@@ -748,6 +735,7 @@ QCamera3GrallocMemory::QCamera3GrallocMemory(uint32_t startIdx)
         : QCamera3Memory(), mStartIdx(startIdx)
 {
     for (int i = 0; i < MM_CAMERA_MAX_NUM_FRAMES; i ++) {
+        mPtr[i] = NULL;
         mBufferHandle[i] = NULL;
         mPrivateHandle[i] = NULL;
     }
@@ -818,14 +806,28 @@ int QCamera3GrallocMemory::registerBuffer(buffer_handle_t *buffer,
     mMemInfo[idx].main_ion_fd = open("/dev/ion", O_RDONLY);
     if (mMemInfo[idx].main_ion_fd < 0) {
         LOGE("failed: could not open ion device");
+        mMemInfo[idx].main_ion_fd = -1;
+        mMemInfo[idx].fd = -1;
+        mMemInfo[idx].handle = 0;
+        mMemInfo[idx].size = 0;
+        mPtr[idx] = NULL;
+        mBufferHandle[idx] = NULL;
+        mPrivateHandle[idx] = NULL;
         ret = NO_MEMORY;
         goto end;
     } else {
         ion_info_fd.fd = mPrivateHandle[idx]->fd;
-        if (ioctl(mMemInfo[idx].main_ion_fd,
-                  ION_IOC_IMPORT, &ion_info_fd) < 0) {
+        if (markw_ion_import(mMemInfo[idx].main_ion_fd,
+                  &ion_info_fd) < 0) {
             LOGE("ION import failed\n");
             close(mMemInfo[idx].main_ion_fd);
+            mMemInfo[idx].main_ion_fd = -1;
+            mMemInfo[idx].fd = -1;
+            mMemInfo[idx].handle = 0;
+            mMemInfo[idx].size = 0;
+            mPtr[idx] = NULL;
+            mBufferHandle[idx] = NULL;
+            mPrivateHandle[idx] = NULL;
             ret = NO_MEMORY;
             goto end;
         }
@@ -846,10 +848,20 @@ int QCamera3GrallocMemory::registerBuffer(buffer_handle_t *buffer,
             MAP_SHARED,
             mMemInfo[idx].fd, 0);
     if (vaddr == MAP_FAILED) {
-        /* we have to close the main_ion_fd when mmap fails*/
+        /* The gralloc data fd is borrowed; only the imported handle and
+         * our /dev/ion fd are released here. */
+        if (markw_ion_free(mMemInfo[idx].main_ion_fd,
+                mMemInfo[idx].handle) < 0) {
+            LOGE("ION free failed after mmap failure\n");
+        }
         close(mMemInfo[idx].main_ion_fd);
         mMemInfo[idx].main_ion_fd = -1;
+        mMemInfo[idx].fd = -1;
         mMemInfo[idx].handle = 0;
+        mMemInfo[idx].size = 0;
+        mPtr[idx] = NULL;
+        mBufferHandle[idx] = NULL;
+        mPrivateHandle[idx] = NULL;
         ret = NO_MEMORY;
     } else {
         mPtr[idx] = vaddr;
@@ -878,14 +890,13 @@ int32_t QCamera3GrallocMemory::unregisterBufferLocked(size_t idx)
     munmap(mPtr[idx], mMemInfo[idx].size);
     mPtr[idx] = NULL;
 
-    struct ion_handle_data ion_handle;
-    memset(&ion_handle, 0, sizeof(ion_handle));
-    ion_handle.handle = mMemInfo[idx].handle;
-    if (ioctl(mMemInfo[idx].main_ion_fd, ION_IOC_FREE, &ion_handle) < 0) {
+    if (markw_ion_free(mMemInfo[idx].main_ion_fd,
+            mMemInfo[idx].handle) < 0) {
         LOGE("ion free failed");
     }
     close(mMemInfo[idx].main_ion_fd);
     memset(&mMemInfo[idx], 0, sizeof(struct QCamera3MemInfo));
+    mMemInfo[idx].fd = -1;
     mMemInfo[idx].main_ion_fd = -1;
     mBufferHandle[idx] = NULL;
     mPrivateHandle[idx] = NULL;
@@ -925,7 +936,7 @@ int32_t QCamera3GrallocMemory::unregisterBuffer(size_t idx)
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[idx].handle) {
+    if (mMemInfo[idx].main_ion_fd < 0) {
         LOGE("Trying to unregister buffer at %d which still not registered",
                  idx);
         return BAD_VALUE;
@@ -955,7 +966,7 @@ void QCamera3GrallocMemory::unregisterBuffers()
     LOGD("E ", __FUNCTION__);
 
     for (uint32_t cnt = mStartIdx; cnt < MM_CAMERA_MAX_NUM_FRAMES; cnt++) {
-        if (0 == mMemInfo[cnt].handle) {
+        if (mMemInfo[cnt].main_ion_fd < 0) {
             continue;
         }
         err = unregisterBufferLocked(cnt);
@@ -998,7 +1009,7 @@ int32_t QCamera3GrallocMemory::markFrameNumber(uint32_t index, uint32_t frameNum
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return BAD_INDEX;
     }
@@ -1036,7 +1047,7 @@ int32_t QCamera3GrallocMemory::getFrameNumber(uint32_t index)
         return BAD_INDEX;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return -1;
     }
@@ -1062,7 +1073,7 @@ int32_t QCamera3GrallocMemory::getOldestFrameNumber(uint32_t &bufIndex)
     bool empty = true;
     for (uint32_t index = mStartIdx;
             index < MM_CAMERA_MAX_NUM_FRAMES; index++) {
-        if (mMemInfo[index].handle) {
+        if (mMemInfo[index].main_ion_fd >= 0) {
             if ((empty) ||
                 (!empty && oldest > mCurrentFrameNumbers[index]
                 && mCurrentFrameNumbers[index] != -1)) {
@@ -1096,7 +1107,7 @@ int32_t QCamera3GrallocMemory::getBufferIndex(uint32_t frameNumber)
 {
     for (uint32_t index = mStartIdx;
             index < MM_CAMERA_MAX_NUM_FRAMES; index++) {
-        if (mMemInfo[index].handle &&
+        if (mMemInfo[index].main_ion_fd >= 0 &&
                 mCurrentFrameNumbers[index] == (int32_t)frameNumber)
             return (int32_t)index;
     }
@@ -1139,11 +1150,11 @@ int QCamera3GrallocMemory::cacheOps(uint32_t index, unsigned int cmd)
     }
 
     LOGD("needToInvalidate %d buf idx %d", needToInvalidate, index);
-    if(((cmd == ION_IOC_INV_CACHES) || (cmd == ION_IOC_CLEAN_INV_CACHES))
-        && needToInvalidate) {
+    if(((cmd == MARKW_ION_CACHE_INVALIDATE) ||
+        (cmd == MARKW_ION_CACHE_CLEAN_INVALIDATE)) && needToInvalidate) {
         rc = cacheOpsInternal(index, cmd, mPtr[index]);
     }
-    else if(cmd == ION_IOC_CLEAN_CACHES) {
+    else if(cmd == MARKW_ION_CACHE_CLEAN) {
         rc = cacheOpsInternal(index, cmd, mPtr[index]);
     }
     return rc;
@@ -1201,7 +1212,7 @@ int QCamera3GrallocMemory::getFreeIndexLocked()
     }
 
     for (size_t i = mStartIdx; i < MM_CAMERA_MAX_NUM_FRAMES; i++) {
-        if (0 == mMemInfo[i].handle) {
+        if (mMemInfo[i].main_ion_fd < 0) {
             index = i;
             break;
         }
@@ -1235,7 +1246,7 @@ void *QCamera3GrallocMemory::getPtrLocked(uint32_t index)
     }
 
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return NULL;
     }
@@ -1285,7 +1296,7 @@ void *QCamera3GrallocMemory::getBufferHandle(uint32_t index)
         return NULL;
     }
 
-    if (0 == mMemInfo[index].handle) {
+    if (mMemInfo[index].main_ion_fd < 0) {
         LOGE("Buffer at %d not registered", index);
         return NULL;
     }
