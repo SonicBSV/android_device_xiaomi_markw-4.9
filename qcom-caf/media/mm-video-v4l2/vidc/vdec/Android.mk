@@ -26,9 +26,9 @@ libmm-vdec-def += -D_MSM8974_
 libmm-vdec-def += -DPROCESS_EXTRADATA_IN_OUTPUT_PORT
 libmm-vdec-def += -DMAX_RES_1080P
 libmm-vdec-def += -DMAX_RES_1080P_EBI
-ifeq ($(TARGET_KERNEL_VERSION), 4.9)
+# Both supported kernels (4.9 and 4.19) use the V4L2 msm_vidc UAPI.
+# Keep the historical macro name: it selects all V4L2 paths in this HAL.
 libmm-vdec-def += -D_TARGET_KERNEL_VERSION_49_
-endif
 TARGETS_THAT_USE_HEVC_ADSP_HEAP := msm8226 msm8974
 TARGETS_THAT_HAVE_VENUS_HEVC := apq8084 msm8994 msm8996
 TARGETS_THAT_SUPPORT_UBWC := msm8996 msm8953 msm8998 sdm660 apq8098_latv

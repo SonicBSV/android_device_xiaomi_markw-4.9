@@ -17,9 +17,9 @@ libmm-vidc-def += -Dinline=__inline
 libmm-vidc-def += -D_ANDROID_
 libmm-vidc-def += -Werror
 libmm-vidc-def += -D_ANDROID_ICS_
-ifeq ($(TARGET_KERNEL_VERSION), 4.9)
+# Both supported kernels (4.9 and 4.19) use the V4L2 msm_vidc UAPI.
+# Keep the historical macro name: it selects all V4L2 paths in this HAL.
 libmm-vidc-def += -D_TARGET_KERNEL_VERSION_49_
-endif
 # ---------------------------------------------------------------------------------
 #          Make the Shared library (libOmxVidcCommon)
 # ---------------------------------------------------------------------------------
