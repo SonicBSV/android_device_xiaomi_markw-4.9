@@ -39,3 +39,33 @@ LED | Yes (Awinic AW2013)
 Release Date | November 2016
 
 ![Xiaomi Redmi 4 Prime](https://ixbt.online/live/images/original/00/00/07/2016/12/23/ed26fbbef4.jpg "Xiaomi Redmi 4 Prime")
+
+Kernel
+======
+
+This device tree builds against the unified Xiaomi msm8953 4.19 kernel:
+
+    https://github.com/SonicBSV/android_kernel_xiaomi_msm8953-4.9
+
+Place it in your Android tree at `kernel/xiaomi/msm8953`, e.g. in
+`.repo/local_manifests/xml`:
+
+    <project path="kernel/xiaomi/msm8953"
+             name="SonicBSV/android_kernel_xiaomi_msm8953-4.9"
+             revision="arena/a132e9a2-android-kernel-xiaomi-msm8953" />
+
+BoardConfig.mk points at it via `TARGET_KERNEL_SOURCE` and builds the
+config exactly like the kernel's standalone `build.sh`:
+
+    TARGET_KERNEL_CONFIG := \
+        vendor/msm8953-perf_defconfig \
+        vendor/mi8953.config \
+        vendor/ksu.config
+
+The resulting `Image.gz-dtb` embeds the DTBs of every enabled device,
+including `markw-titanium.dtb` (qcom,board-id <0x1000b 1>), so the
+bootloader picks the right one by board id.
+
+The kernel can also be built standalone with `./build.sh` (see the
+kernel repo) and used as `TARGET_PREBUILT_KERNEL` if you prefer not to
+build it inline.

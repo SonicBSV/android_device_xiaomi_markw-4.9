@@ -44,7 +44,13 @@ TARGET_SYSTEM_PROP := $(DEVICE_PATH)/system.prop
 TARGET_VENDOR_PROP := $(DEVICE_PATH)/vendor.prop
 
 # Kernel
-TARGET_KERNEL_CONFIG := vendor/markw_defconfig
+# Unified msm8953 4.19 kernel (SonicBSV/android_kernel_xiaomi_msm8953-4.19):
+# base defconfig + fragments, same merge as the kernel's build.sh.
+# Place the kernel repo at kernel/xiaomi/msm8953 (see README).
+TARGET_KERNEL_CONFIG := \
+    vendor/msm8953-perf_defconfig \
+    vendor/mi8953.config \
+    vendor/ksu.config
 BOARD_KERNEL_BASE := 0x80000000
 BOARD_KERNEL_CMDLINE := androidboot.hardware=qcom msm_rtb.filter=0x237 ehci-hcd.park=3 lpm_levels.sleep_disabled=1 androidboot.bootdevice=7824900.sdhci earlycon=msm_hsl_uart,0x78af000 loop.max_part=7 androidboot.usbconfigfs=true
 BOARD_KERNEL_CMDLINE += androidboot.boot_devices=soc/7824900.sdhci
@@ -52,8 +58,8 @@ BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 #BOARD_KERNEL_CMDLINE += androidboot.selinux=permissive
 BOARD_KERNEL_PAGESIZE :=  2048
 BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x01000000 --tags_offset 0x00000100
-TARGET_KERNEL_SOURCE := kernel/xiaomi/markw
-TARGET_KERNEL_VERSION := 4.9
+TARGET_KERNEL_SOURCE := kernel/xiaomi/msm8953
+# TARGET_KERNEL_VERSION is auto-detected from the kernel Makefile (4.19)
 
 # ART
 ART_BUILD_TARGET_NDEBUG := true
