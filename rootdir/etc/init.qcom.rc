@@ -190,6 +190,8 @@ on boot
 
     chown root system /sys/class/devfreq/soc:qcom,cpubw/min_freq
     chmod 0664 /sys/class/devfreq/soc:qcom,cpubw/min_freq
+    chown root system /sys/class/devfreq/soc:qcom,cpu-cpu-ddr-bw/min_freq
+    chmod 0664 /sys/class/devfreq/soc:qcom,cpu-cpu-ddr-bw/min_freq
     chown root system /sys/class/devfreq/soc:qcom,gpubw/min_freq
     chmod 0664 /sys/class/devfreq/soc:qcom,gpubw/min_freq
 

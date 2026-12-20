@@ -78,8 +78,11 @@ TARGET_KERNEL_CONFIG := \
 endif
 
 # Source-built HALs (qcom-caf audio/display/media, QCamera2) compile
-# against the UAPI headers of the selected kernel variant.
+# against the UAPI headers of the selected kernel variant.  The legacy
+# QCOM Android.mk files use KERNEL_OBJ/usr/include only when this flag is
+# set; TARGET_KERNEL_HEADERS alone does not enable those include paths.
 TARGET_KERNEL_HEADERS := $(TARGET_KERNEL_SOURCE)/include
+TARGET_COMPILE_WITH_MSM_KERNEL := true
 
 # AOSP libion supplies the pre-4.12 ION allocation UAPI used by the QCOM
 # media/camera HALs. These paths must precede the selected kernel headers.
