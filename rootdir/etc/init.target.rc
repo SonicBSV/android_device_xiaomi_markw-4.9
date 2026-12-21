@@ -160,10 +160,6 @@ on boot
     chown root system /sys/module/cpu_boost/parameters/input_boost_ms
     chmod 0664 /sys/module/cpu_boost/parameters/input_boost_freq
     chmod 0664 /sys/module/cpu_boost/parameters/input_boost_ms
-    chown root system /sys/devices/system/cpu/cpu_boost/input_boost_freq
-    chown root system /sys/devices/system/cpu/cpu_boost/input_boost_ms
-    chmod 0664 /sys/devices/system/cpu/cpu_boost/input_boost_freq
-    chmod 0664 /sys/devices/system/cpu/cpu_boost/input_boost_ms
     chown root system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
     chmod 0664 /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
     

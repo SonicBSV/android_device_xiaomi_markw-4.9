@@ -56,17 +56,12 @@ void *buffer_allocate(buffer_t *p_buffer, int cached)
   void *l_buffer = NULL;
 
   int lrc = 0;
-
-   /* Keep failure cleanup safe even when open(2) fails before the helper. */
-   p_buffer->ion_info_fd.fd = -1;
-   p_buffer->ion_info_fd.handle = 0;
-   p_buffer->p_pmem_fd = -1;
-   p_buffer->addr = NULL;
+  struct ion_handle_data lhandle_data;
 
    p_buffer->alloc.len = p_buffer->size;
    p_buffer->alloc.align = 4096;
    p_buffer->alloc.flags = (cached) ? ION_FLAG_CACHED : 0;
-   p_buffer->alloc.heap_id_mask = 0x1 << ION_SYSTEM_HEAP_ID;
+   p_buffer->alloc.heap_id_mask = 0x1 << ION_IOMMU_HEAP_ID;
 
    p_buffer->ion_fd = open("/dev/ion", O_RDONLY);
    if(p_buffer->ion_fd < 0) {
@@ -76,8 +71,7 @@ void *buffer_allocate(buffer_t *p_buffer, int cached)
 
   /* Make it page size aligned */
   p_buffer->alloc.len = (p_buffer->alloc.len + 4095U) & (~4095U);
-  lrc = markw_ion_alloc(p_buffer->ion_fd, &p_buffer->alloc,
-    &p_buffer->ion_info_fd);
+  lrc = ioctl(p_buffer->ion_fd, ION_IOC_ALLOC, &p_buffer->alloc);
   if (lrc < 0) {
     LOGE("ION allocation failed len %zu",
       p_buffer->alloc.len);
@@ -85,7 +79,8 @@ void *buffer_allocate(buffer_t *p_buffer, int cached)
   }
 
   p_buffer->ion_info_fd.handle = p_buffer->alloc.handle;
-  lrc = markw_ion_share(p_buffer->ion_fd, &p_buffer->ion_info_fd);
+  lrc = ioctl(p_buffer->ion_fd, ION_IOC_SHARE,
+    &p_buffer->ion_info_fd);
   if (lrc < 0) {
     LOGE("ION map failed %s", strerror(errno));
     goto ION_MAP_FAILED;
@@ -105,27 +100,10 @@ void *buffer_allocate(buffer_t *p_buffer, int cached)
   return l_buffer;
 
 ION_MAP_FAILED:
-  /* The ABI2 allocation fd is owned here; ABI2 free is only a handle
-   * no-op, so close both the data fd and /dev/ion on every failure path. */
-  if (p_buffer->ion_info_fd.fd >= 0) {
-    close(p_buffer->ion_info_fd.fd);
-    p_buffer->ion_info_fd.fd = -1;
-    p_buffer->p_pmem_fd = -1;
-  }
-  markw_ion_free(p_buffer->ion_fd, p_buffer->ion_info_fd.handle);
-  close(p_buffer->ion_fd);
-  p_buffer->ion_fd = -1;
+  lhandle_data.handle = p_buffer->ion_info_fd.handle;
+  ioctl(p_buffer->ion_fd, ION_IOC_FREE, &lhandle_data);
   return NULL;
 ION_ALLOC_FAILED:
-  if (p_buffer->ion_info_fd.fd >= 0) {
-    close(p_buffer->ion_info_fd.fd);
-    p_buffer->ion_info_fd.fd = -1;
-  }
-  p_buffer->p_pmem_fd = -1;
-  if (p_buffer->ion_fd >= 0) {
-    close(p_buffer->ion_fd);
-    p_buffer->ion_fd = -1;
-  }
   return NULL;
 
 }
@@ -147,23 +125,15 @@ int buffer_deallocate(buffer_t *p_buffer)
   int lrc = 0;
   size_t lsize = (p_buffer->size + 4095U) & (~4095U);
 
-  if (p_buffer->addr) {
-    lrc = munmap(p_buffer->addr, lsize);
-    p_buffer->addr = NULL;
-  }
+  struct ion_handle_data lhandle_data;
+  lrc = munmap(p_buffer->addr, lsize);
 
-  if (p_buffer->ion_info_fd.fd >= 0) {
-    close(p_buffer->ion_info_fd.fd);
-    p_buffer->ion_info_fd.fd = -1;
-  }
-  p_buffer->p_pmem_fd = -1;
-  if (p_buffer->ion_fd >= 0) {
-    markw_ion_free(p_buffer->ion_fd, p_buffer->ion_info_fd.handle);
-    close(p_buffer->ion_fd);
-    p_buffer->ion_fd = -1;
-  }
-  p_buffer->ion_info_fd.handle = 0;
-  p_buffer->alloc.handle = 0;
+  close(p_buffer->ion_info_fd.fd);
+
+  lhandle_data.handle = p_buffer->ion_info_fd.handle;
+  ioctl(p_buffer->ion_fd, ION_IOC_FREE, &lhandle_data);
+
+  close(p_buffer->ion_fd);
   return lrc;
 }
 
@@ -181,10 +151,20 @@ int buffer_deallocate(buffer_t *p_buffer)
  **/
 int buffer_invalidate(buffer_t *p_buffer)
 {
-  int lrc = markw_ion_cache_maintenance(p_buffer->ion_fd,
-      p_buffer->ion_info_fd.fd, p_buffer->ion_info_fd.handle,
-      p_buffer->addr, (unsigned int)p_buffer->size,
-      MARKW_ION_CACHE_INVALIDATE);
+  int lrc = 0;
+  struct ion_flush_data cache_inv_data;
+  struct ion_custom_data custom_data;
+
+  memset(&cache_inv_data, 0, sizeof(cache_inv_data));
+  memset(&custom_data, 0, sizeof(custom_data));
+  cache_inv_data.vaddr = p_buffer->addr;
+  cache_inv_data.fd = p_buffer->ion_info_fd.fd;
+  cache_inv_data.handle = p_buffer->ion_info_fd.handle;
+  cache_inv_data.length = (unsigned int)p_buffer->size;
+  custom_data.cmd = (unsigned int)ION_IOC_INV_CACHES;
+  custom_data.arg = (unsigned long)&cache_inv_data;
+
+  lrc = ioctl(p_buffer->ion_fd, ION_IOC_CUSTOM, &custom_data);
   if (lrc < 0)
     LOGW("Cache Invalidate failed: %s\n", strerror(errno));
 
@@ -205,10 +185,20 @@ int buffer_invalidate(buffer_t *p_buffer)
  **/
 int buffer_clean(buffer_t *p_buffer)
 {
-  int lrc = markw_ion_cache_maintenance(p_buffer->ion_fd,
-      p_buffer->ion_info_fd.fd, p_buffer->ion_info_fd.handle,
-      p_buffer->addr, (unsigned int)p_buffer->size,
-      MARKW_ION_CACHE_CLEAN);
+  int lrc = 0;
+  struct ion_flush_data cache_clean_data;
+  struct ion_custom_data custom_data;
+
+  memset(&cache_clean_data, 0, sizeof(cache_clean_data));
+  memset(&custom_data, 0, sizeof(custom_data));
+  cache_clean_data.vaddr = p_buffer->addr;
+  cache_clean_data.fd = p_buffer->ion_info_fd.fd;
+  cache_clean_data.handle = p_buffer->ion_info_fd.handle;
+  cache_clean_data.length = (unsigned int)p_buffer->size;
+  custom_data.cmd = (unsigned int)ION_IOC_CLEAN_CACHES;
+  custom_data.arg = (unsigned long)&cache_clean_data;
+
+  lrc = ioctl(p_buffer->ion_fd, ION_IOC_CUSTOM, &custom_data);
   if (lrc < 0)
     LOGW("Cache clean failed: %s\n", strerror(errno));
 

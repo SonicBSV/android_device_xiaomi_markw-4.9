@@ -169,37 +169,22 @@ write /sys/module/adreno_idler/parameters/adreno_idler_idlewait 20
 # ═══════════════════════════════════════════════════════════════════════════
 write_str /sys/class/devfreq/soc:qcom,mincpubw/governor "cpufreq"
 
-# 4.9 calls this node cpubw; 4.19 calls it cpu-cpu-ddr-bw.
-for cpubw in \
-    /sys/class/devfreq/soc:qcom,cpubw \
-    /sys/class/devfreq/soc:qcom,cpu-cpu-ddr-bw
-do
-    [ -d "$cpubw" ] || continue
-
-    write_str "$cpubw/governor" "bw_hwmon"
-    write "$cpubw/polling_interval" 50
-
-    # Keep markw's lowest-OPP floor.  The 4.19 DTS comments are MB/s
-    # approximations, not OPP values; use the running kernel's first
-    # advertised OPP instead of hardcoding a rounded comment value.
-    if [ "$cpubw" = "/sys/class/devfreq/soc:qcom,cpu-cpu-ddr-bw" ]; then
-        for freq in $(cat "$cpubw/available_frequencies" 2>/dev/null); do
-            write "$cpubw/min_freq" "$freq"
-            break
-        done
-    else
-        write "$cpubw/min_freq" 769
-    fi
-
-    write "$cpubw/bw_hwmon/io_percent" 40
-    write "$cpubw/bw_hwmon/sample_ms" 4
-    write "$cpubw/bw_hwmon/guard_band_mbps" 0
-    write "$cpubw/bw_hwmon/hist_memory" 20
-    write "$cpubw/bw_hwmon/hyst_length" 10
-    write "$cpubw/bw_hwmon/down_thres" 80
-    write "$cpubw/bw_hwmon/up_scale" 250
-    write "$cpubw/bw_hwmon/idle_mbps" 1600
-done
+if [ -d /sys/class/devfreq/soc:qcom,cpubw ]; then
+    write_str /sys/class/devfreq/soc:qcom,cpubw/governor "bw_hwmon"
+    write /sys/class/devfreq/soc:qcom,cpubw/polling_interval 50
+    write /sys/class/devfreq/soc:qcom,cpubw/min_freq 769
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/io_percent 40
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/sample_ms 4
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/guard_band_mbps 0
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/hist_memory 20
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/hyst_length 10
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/down_thres 80
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/low_power_delay 20
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/low_power_io_percent 34
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/low_power_ceil_mbps 0
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/up_scale 250
+    write /sys/class/devfreq/soc:qcom,cpubw/bw_hwmon/idle_mbps 1600
+fi
 
 if [ -d /sys/class/devfreq/soc:qcom,gpubw ]; then
     write_str /sys/class/devfreq/soc:qcom,gpubw/governor "bw_hwmon"

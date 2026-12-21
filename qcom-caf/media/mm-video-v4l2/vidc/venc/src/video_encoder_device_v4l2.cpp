@@ -243,7 +243,6 @@ venc_dev::venc_dev(class omx_venc *venc_class)
     memset(&vqzip_sei_info, 0, sizeof(vqzip_sei_info));
     memset(&ltrinfo, 0, sizeof(ltrinfo));
     memset(&fd_list, 0, sizeof(fd_list));
-    memset(&fd_list_used, 0, sizeof(fd_list_used));
     memset(&hybrid_hp, 0, sizeof(hybrid_hp));
     sess_priority.priority = 1;
     operating_rate = 0;
@@ -683,8 +682,7 @@ bool venc_dev::handle_input_extradata(struct v4l2_buffer buf)
 {
     OMX_OTHER_EXTRADATATYPE *p_extra = NULL;
     unsigned int consumed_len = 0, filled_len = 0;
-    unsigned int yuv_size = 0;
-    int index = 0;
+    unsigned int yuv_size = 0, index = 0;
     int enable = 0, i = 0, size = 0;
     unsigned char *pVirt = NULL;
     int height = m_sVenc_cfg.input_height;
@@ -717,12 +715,6 @@ bool venc_dev::handle_input_extradata(struct v4l2_buffer buf)
     }
 
     index = venc_get_index_from_fd(input_extradata_info.m_ion_dev,fd);
-    if (index < 0) {
-        DEBUG_PRINT_ERROR("Extradata index calculation went wrong for fd = %d", fd);
-        if (pVirt)
-            munmap(pVirt, size);
-        return false;
-    }
     char *p_extradata = input_extradata_info.uaddr + index * input_extradata_info.buffer_size;
     OMX_OTHER_EXTRADATATYPE *data = (struct OMX_OTHER_EXTRADATATYPE *)p_extradata;
     memset((void *)(data), 0, (input_extradata_info.buffer_size)); // clear stale data in current buffer
@@ -1032,8 +1024,6 @@ int venc_dev::venc_set_format(int format)
 
 OMX_ERRORTYPE venc_dev::allocate_extradata(struct extradata_buffer_info *extradata_info, int flags)
 {
-    if (!extradata_info)
-        return OMX_ErrorBadParameter;
     if (extradata_info->allocated) {
         DEBUG_PRINT_HIGH("2nd allocation return for port = %d",extradata_info->port_index);
         return OMX_ErrorNone;
@@ -1042,19 +1032,10 @@ OMX_ERRORTYPE venc_dev::allocate_extradata(struct extradata_buffer_info *extrada
 #ifdef USE_ION
 
     if (extradata_info->buffer_size) {
-        /* This buffer and its data fd are owned by the encoder. */
-        if (extradata_info->uaddr && extradata_info->uaddr != MAP_FAILED)
+        if (extradata_info->ion.ion_alloc_data.handle) {
             munmap((void *)extradata_info->uaddr, extradata_info->size);
-        extradata_info->uaddr = NULL;
-        if (extradata_info->ion.fd_ion_data.fd >= 0) {
             close(extradata_info->ion.fd_ion_data.fd);
-            extradata_info->ion.fd_ion_data.fd = -1;
-        }
-        if (extradata_info->ion.ion_device_fd >= 0)
             venc_handle->free_ion_memory(&extradata_info->ion);
-        if (extradata_info->m_ion_dev >= 0) {
-            close(extradata_info->m_ion_dev);
-            extradata_info->m_ion_dev = -1;
         }
 
         extradata_info->size = (extradata_info->size + 4095) & (~4095);
@@ -1067,11 +1048,6 @@ OMX_ERRORTYPE venc_dev::allocate_extradata(struct extradata_buffer_info *extrada
 
         if (extradata_info->ion.ion_device_fd < 0) {
             DEBUG_PRINT_ERROR("Failed to alloc extradata memory\n");
-            /* alloc_map_ion_memory() has already rolled back its fds. */
-            extradata_info->ion.ion_device_fd = -1;
-            extradata_info->ion.ion_alloc_data.handle = 0;
-            extradata_info->ion.fd_ion_data.handle = 0;
-            extradata_info->ion.fd_ion_data.fd = -1;
             return OMX_ErrorInsufficientResources;
         }
 
@@ -1082,27 +1058,11 @@ OMX_ERRORTYPE venc_dev::allocate_extradata(struct extradata_buffer_info *extrada
 
         if (extradata_info->uaddr == MAP_FAILED) {
             DEBUG_PRINT_ERROR("Failed to map extradata memory\n");
-            extradata_info->uaddr = NULL;
-            if (extradata_info->ion.fd_ion_data.fd >= 0) {
-                close(extradata_info->ion.fd_ion_data.fd);
-                extradata_info->ion.fd_ion_data.fd = -1;
-            }
+            close(extradata_info->ion.fd_ion_data.fd);
             venc_handle->free_ion_memory(&extradata_info->ion);
             return OMX_ErrorInsufficientResources;
         }
         extradata_info->m_ion_dev = open("/dev/ion", O_RDONLY);
-        if (extradata_info->m_ion_dev < 0) {
-            DEBUG_PRINT_ERROR("Failed to open ION for extradata\n");
-            extradata_info->m_ion_dev = -1;
-            munmap((void *)extradata_info->uaddr, extradata_info->size);
-            extradata_info->uaddr = NULL;
-            if (extradata_info->ion.fd_ion_data.fd >= 0) {
-                close(extradata_info->ion.fd_ion_data.fd);
-                extradata_info->ion.fd_ion_data.fd = -1;
-            }
-            venc_handle->free_ion_memory(&extradata_info->ion);
-            return OMX_ErrorInsufficientResources;
-        }
     }
 
 #endif
@@ -1112,21 +1072,20 @@ OMX_ERRORTYPE venc_dev::allocate_extradata(struct extradata_buffer_info *extrada
 
 void venc_dev::free_extradata(struct extradata_buffer_info *extradata_info)
 {
-    if (extradata_info == NULL)
-        return;
-
 #ifdef USE_ION
-    if (extradata_info->uaddr && extradata_info->uaddr != MAP_FAILED)
-        munmap((void *)extradata_info->uaddr, extradata_info->size);
-    extradata_info->uaddr = NULL;
-    if (extradata_info->ion.fd_ion_data.fd >= 0) {
-        close(extradata_info->ion.fd_ion_data.fd);
-        extradata_info->ion.fd_ion_data.fd = -1;
-    }
-    if (extradata_info->ion.ion_device_fd >= 0)
-        venc_handle->free_ion_memory(&extradata_info->ion);
 
-    if (extradata_info->m_ion_dev >= 0)
+    if (extradata_info == NULL) {
+        return;
+    }
+
+    if (extradata_info->uaddr) {
+        munmap((void *)extradata_info->uaddr, extradata_info->size);
+        extradata_info->uaddr = NULL;
+        close(extradata_info->ion.fd_ion_data.fd);
+        venc_handle->free_ion_memory(&extradata_info->ion);
+    }
+
+    if (extradata_info->m_ion_dev > -1)
         close(extradata_info->m_ion_dev);
 
     init_extradata_info(extradata_info);
@@ -3798,15 +3757,13 @@ unsigned venc_dev::venc_flush( unsigned port)
 
     unsigned int cookie = 0;
     for (unsigned int i = 0; i < (sizeof(fd_list)/sizeof(fd_list[0])); i++) {
-        if (!fd_list_used[i])
-            continue;
         cookie = fd_list[i];
-        if (input_extradata_info.m_ion_dev >= 0 &&
-                !markw_ion_free(input_extradata_info.m_ion_dev, cookie)) {
-            DEBUG_PRINT_HIGH("Freed handle = %u", cookie);
+        if (cookie != 0) {
+            if (!ioctl(input_extradata_info.m_ion_dev, ION_IOC_FREE, &cookie)) {
+                DEBUG_PRINT_HIGH("Freed handle = %u", cookie);
+            }
+            fd_list[i] = 0;
         }
-        fd_list[i] = 0;
-        fd_list_used[i] = false;
     }
 #ifndef _TARGET_KERNEL_VERSION_49_
     enc.cmd = V4L2_ENC_QCOM_CMD_FLUSH;
@@ -4769,49 +4726,34 @@ bool venc_dev::venc_set_mbi_statistics_mode(OMX_U32 mode)
     return true;
 }
 
-int venc_dev::venc_get_index_from_fd(int ion_fd, int buffer_fd)
+int venc_dev::venc_get_index_from_fd(OMX_U32 ion_fd, OMX_U32 buffer_fd)
 {
-    unsigned int cookie;
+    unsigned int cookie = buffer_fd;
     struct ion_fd_data fdData;
-
-    if (buffer_fd < 0)
-        return -EINVAL;
-#if !MARKW_ION_ABI2
-    /* Legacy cookies are ION handles, so an fd cannot be used as a fallback. */
-    if (ion_fd < 0)
-        return -EINVAL;
-#endif
 
     memset(&fdData, 0, sizeof(fdData));
     fdData.fd = buffer_fd;
-    /* ABI2 uses the dma-buf fd identity and does not need the device fd. */
-    if (markw_ion_import(ion_fd, &fdData) < 0) {
-        DEBUG_PRINT_ERROR("Failed to import extradata fd = %d", buffer_fd);
-        return -EINVAL;
+    if (ion_fd && !ioctl(ion_fd, ION_IOC_IMPORT, &fdData)) {
+        cookie = fdData.handle;
+        DEBUG_PRINT_HIGH("FD = %u imported handle = %u", fdData.fd, fdData.handle);
     }
-    cookie = (unsigned int)fdData.handle;
-    DEBUG_PRINT_HIGH("FD = %d imported handle = %u", fdData.fd, cookie);
 
     for (unsigned int i = 0; i < (sizeof(fd_list)/sizeof(fd_list[0])); i++) {
-        if (fd_list_used[i] && fd_list[i] == cookie) {
+        if (fd_list[i] == cookie) {
             DEBUG_PRINT_HIGH("FD is present at index = %d", i);
-            /* A duplicate legacy import owns another handle reference. */
-            if (!markw_ion_free(ion_fd, fdData.handle))
+            if (ion_fd && !ioctl(ion_fd, ION_IOC_FREE, &fdData.handle)) {
                 DEBUG_PRINT_HIGH("freed handle = %u", cookie);
+            }
             return i;
         }
     }
 
-    for (unsigned int i = 0; i < (sizeof(fd_list)/sizeof(fd_list[0])); i++) {
-        if (!fd_list_used[i]) {
+    for (unsigned int i = 0; i < (sizeof(fd_list)/sizeof(fd_list[0])); i++)
+        if (fd_list[i] == 0) {
             DEBUG_PRINT_HIGH("FD added at index = %d", i);
             fd_list[i] = cookie;
-            fd_list_used[i] = true;
             return i;
         }
-    }
-
-    markw_ion_free(ion_fd, fdData.handle);
     return -EINVAL;
 }
 

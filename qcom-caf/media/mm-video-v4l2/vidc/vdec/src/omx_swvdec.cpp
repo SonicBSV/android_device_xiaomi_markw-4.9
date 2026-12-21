@@ -4173,7 +4173,7 @@ OMX_ERRORTYPE omx_swvdec::buffer_deallocate_ip(
 
     if (ii < m_port_ip.def.nBufferCountActual)
     {
-        if (m_buffer_array_ip[ii].buffer_payload.pmem_fd >= 0)
+        if (m_buffer_array_ip[ii].buffer_payload.pmem_fd > 0)
         {
             m_buffer_array_ip[ii].buffer_populated = false;
 
@@ -4660,7 +4660,7 @@ int omx_swvdec::ion_memory_alloc_map(struct ion_allocation_data *p_alloc_data,
 
     p_alloc_data->len          = size;
     p_alloc_data->align        = (alignment < 4096) ? 4096 : alignment;
-    p_alloc_data->heap_id_mask = ION_HEAP(ION_SYSTEM_HEAP_ID);
+    p_alloc_data->heap_id_mask = ION_HEAP(ION_IOMMU_HEAP_ID);
     p_alloc_data->flags        = 0;
 
     OMX_SWVDEC_LOG_LOW("heap_id_mask 0x%08x, len %zu, align %zu",
@@ -4668,16 +4668,12 @@ int omx_swvdec::ion_memory_alloc_map(struct ion_allocation_data *p_alloc_data,
                        p_alloc_data->len,
                        p_alloc_data->align);
 
-    rc = markw_ion_alloc(fd, p_alloc_data, p_fd_data);
+    rc = ioctl(fd, ION_IOC_ALLOC, p_alloc_data);
 
-    if (rc || (!p_alloc_data->handle && p_fd_data->fd < 0))
+    if (rc || (p_alloc_data->handle == 0))
     {
         OMX_SWVDEC_LOG_ERROR("ioctl() for allocation failed");
 
-        if (p_fd_data->fd >= 0) {
-            close(p_fd_data->fd);
-            p_fd_data->fd = -1;
-        }
         close(fd);
         fd = -ENOMEM;
 
@@ -4686,7 +4682,7 @@ int omx_swvdec::ion_memory_alloc_map(struct ion_allocation_data *p_alloc_data,
 
     p_fd_data->handle = p_alloc_data->handle;
 
-    if (markw_ion_map(fd, p_fd_data))
+    if (ioctl(fd, ION_IOC_MAP, p_fd_data))
     {
         struct vdec_ion ion_buf_info;
 
@@ -4696,16 +4692,11 @@ int omx_swvdec::ion_memory_alloc_map(struct ion_allocation_data *p_alloc_data,
         ion_buf_info.ion_fd_device  = fd;
         ion_buf_info.ion_fd_data    = *p_fd_data;
 
-        /* ion_memory_free releases the handle and /dev/ion; the separately
-         * allocated data fd is owned by this function on failure. */
-        if (p_fd_data->fd >= 0)
-            close(p_fd_data->fd);
         ion_memory_free(&ion_buf_info);
 
-        p_alloc_data->handle = 0;
-        p_fd_data->handle = 0;
         p_fd_data->fd = -1;
 
+        close(fd);
         fd = -ENOMEM;
 
         goto ion_memory_alloc_map_exit;
@@ -4726,20 +4717,17 @@ void omx_swvdec::ion_memory_free(struct vdec_ion *p_ion_buf_info)
         goto ion_memory_free_exit;
     }
 
-    if (p_ion_buf_info->ion_fd_device >= 0)
+    if (ioctl(p_ion_buf_info->ion_fd_device,
+              ION_IOC_FREE,
+              &p_ion_buf_info->ion_alloc_data.handle))
     {
-        if (markw_ion_free(p_ion_buf_info->ion_fd_device,
-                  p_ion_buf_info->ion_alloc_data.handle))
-        {
-            OMX_SWVDEC_LOG_ERROR("ioctl() for freeing failed");
-        }
-
-        close(p_ion_buf_info->ion_fd_device);
+        OMX_SWVDEC_LOG_ERROR("ioctl() for freeing failed");
     }
+
+    close(p_ion_buf_info->ion_fd_device);
 
     p_ion_buf_info->ion_fd_device         = -1;
     p_ion_buf_info->ion_alloc_data.handle =  0;
-    p_ion_buf_info->ion_fd_data.handle    =  0;
     p_ion_buf_info->ion_fd_data.fd        = -1;
 
 ion_memory_free_exit:

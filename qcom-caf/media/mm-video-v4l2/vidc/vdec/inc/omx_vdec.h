@@ -76,10 +76,6 @@ extern "C" {
 #include <utils/Log.h>
 }
 #include <linux/videodev2.h>
-#if !defined(V4L2_QCOM_BUF_DATA_CORRUPT) && defined(V4L2_BUF_FLAG_DATA_CORRUPT)
-/* Linux 4.19 renamed the flag without changing its bit value. */
-#define V4L2_QCOM_BUF_DATA_CORRUPT V4L2_BUF_FLAG_DATA_CORRUPT
-#endif
 #include <poll.h>
 #include "hevc_utils.h"
 #define TIMEOUT 5000
@@ -1363,10 +1359,10 @@ class omx_vdec: public qc_omx_component
                 int pmem_fd[MAX_COUNT];
                 OMX_ERRORTYPE cache_ops(unsigned int index, unsigned int cmd);
                 inline OMX_ERRORTYPE cache_clean_buffer(unsigned int index) {
-                    return cache_ops(index, MARKW_ION_CACHE_CLEAN);
+                    return cache_ops(index, ION_IOC_CLEAN_CACHES);
                 }
                 OMX_ERRORTYPE cache_clean_invalidate_buffer(unsigned int index) {
-                    return cache_ops(index, MARKW_ION_CACHE_CLEAN_INVALIDATE);
+                    return cache_ops(index, ION_IOC_CLEAN_INV_CACHES);
                 }
         };
 #if  defined (_MSM8960_) || defined (_MSM8974_)

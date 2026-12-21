@@ -51,15 +51,15 @@ class QCamera3Memory {
 public:
     int cleanCache(uint32_t index)
     {
-        return cacheOps(index, MARKW_ION_CACHE_CLEAN);
+        return cacheOps(index, ION_IOC_CLEAN_CACHES);
     }
     int invalidateCache(uint32_t index)
     {
-        return cacheOps(index, MARKW_ION_CACHE_INVALIDATE);
+        return cacheOps(index, ION_IOC_INV_CACHES);
     }
     int cleanInvalidateCache(uint32_t index)
     {
-        return cacheOps(index, MARKW_ION_CACHE_CLEAN_INVALIDATE);
+        return cacheOps(index, ION_IOC_CLEAN_INV_CACHES);
     }
     int getFd(uint32_t index);
     ssize_t getSize(uint32_t index);

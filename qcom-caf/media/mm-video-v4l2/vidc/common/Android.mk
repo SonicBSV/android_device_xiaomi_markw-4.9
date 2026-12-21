@@ -17,18 +17,18 @@ libmm-vidc-def += -Dinline=__inline
 libmm-vidc-def += -D_ANDROID_
 libmm-vidc-def += -Werror
 libmm-vidc-def += -D_ANDROID_ICS_
-# Both supported kernels (4.9 and 4.19) use the V4L2 msm_vidc UAPI.
-# Keep the historical macro name: it selects all V4L2 paths in this HAL.
+ifeq ($(TARGET_KERNEL_VERSION), 4.9)
 libmm-vidc-def += -D_TARGET_KERNEL_VERSION_49_
+endif
 # ---------------------------------------------------------------------------------
 #          Make the Shared library (libOmxVidcCommon)
 # ---------------------------------------------------------------------------------
 
 libmm-vidc-inc      := $(LOCAL_PATH)/inc
-libmm-vidc-inc      += $(LIBION_HEADER_PATHS)
 libmm-vidc-inc      += $(call project-path-for,qcom-media)/mm-core/inc
 libmm-vidc-inc      += $(call project-path-for,qcom-media)/libc2dcolorconvert
 libmm-vidc-inc      += $(TARGET_OUT_INTERMEDIATES)/KERNEL_OBJ/usr/include
+libmm-vidc-inc      += $(LIBION_HEADER_PATHS)
 
 LOCAL_MODULE                    := libOmxVidcCommon
 LOCAL_MODULE_TAGS               := optional

@@ -32,9 +32,7 @@ LOCAL_SHARED_LIBRARIES        += libion
 endif
 LOCAL_HEADER_LIBRARIES        := display_headers
 ifneq ($(TARGET_KERNEL_VERSION), $(filter $(TARGET_KERNEL_VERSION),4.14 4.19))
-# Keep one space so LOS20 binary.mk recognizes and replaces this legacy
-# KERNEL_OBJ include with generated_kernel_headers.
-LOCAL_CFLAGS                  += -isystem $(kernel_includes)
+LOCAL_CFLAGS                  += -isystem  $(kernel_includes)
 endif
 LOCAL_CLANG                   := true
 LOCAL_ADDITIONAL_DEPENDENCIES := $(common_deps) $(kernel_deps)

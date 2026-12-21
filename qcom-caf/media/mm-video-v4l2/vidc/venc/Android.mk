@@ -47,9 +47,9 @@ libmm-venc-def += -DMAX_RES_1080P_EBI
 endif
 endif
 
-# Both supported kernels (4.9 and 4.19) use the V4L2 msm_vidc UAPI.
-# Keep the historical macro name: it selects all V4L2 paths in this HAL.
+ifeq ($(TARGET_KERNEL_VERSION), 4.9)
 libmm-venc-def += -D_TARGET_KERNEL_VERSION_49_
+endif
 
 ifeq ($(call is-board-platform-in-list, $(TARGETS_THAT_SUPPORT_UBWC)),true)
 libmm-venc-def += -D_UBWC_
@@ -151,7 +151,7 @@ LOCAL_C_INCLUDES                := $(libmm-venc-inc)
 LOCAL_ADDITIONAL_DEPENDENCIES   := $(libmm-venc-add-dep)
 
 LOCAL_PRELINK_MODULE      := false
-LOCAL_SHARED_LIBRARIES    := liblog libcutils libdl libion
+LOCAL_SHARED_LIBRARIES    := liblog libcutils libdl
 
 ifeq ($(BOARD_USES_ADRENO), true)
 LOCAL_SHARED_LIBRARIES    += libc2dcolorconvert
@@ -193,7 +193,7 @@ LOCAL_C_INCLUDES                := $(libmm-venc-inc)
 LOCAL_ADDITIONAL_DEPENDENCIES   := $(libmm-venc-add-dep)
 
 LOCAL_PRELINK_MODULE      := false
-LOCAL_SHARED_LIBRARIES    := liblog libcutils libdl libion
+LOCAL_SHARED_LIBRARIES    := liblog libcutils libdl
 LOCAL_SHARED_LIBRARIES    += libMpeg4SwEncoder
 ifeq ($(BOARD_USES_ADRENO), true)
 LOCAL_SHARED_LIBRARIES    += libc2dcolorconvert
