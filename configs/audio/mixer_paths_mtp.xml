@@ -1115,6 +1115,8 @@
    <path name="speaker-mic">
         <path name="adc1" />
         <ctl name="IIR1 INP1 MUX" value="DEC1" />
+        <ctl name="DEC1 Volume" value="105" />
+        <ctl name="DEC2 Volume" value="105" />
    </path>
 
     <path name="handset">
@@ -1377,6 +1379,8 @@
     <!-- Dual MIC devices -->
     <path name="speaker-dmic-endfire">
         <path name="adc1" />
+        <ctl name="DEC1 Volume" value="105" />
+        <ctl name="DEC2 Volume" value="105" />
         <ctl name="ADC3 Volume" value="6" />
         <ctl name="DEC2 MUX" value="ADC2" />
         <ctl name="MI2S_TX Channels" value="Two" />
