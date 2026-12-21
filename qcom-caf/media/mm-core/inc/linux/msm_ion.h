@@ -8,8 +8,10 @@
  * native ABI-v2 ioctls.
  *
  * This directory must precede the generated kernel headers.  libion's
- * kernel-headers directory must also precede them so that <linux/ion.h>
- * supplies the legacy userspace layouts used by the QCOM data structures.
+ * kernel-headers directory is kept as a fallback for <linux/ion.h>: when
+ * the generated kernel <linux/msm_ion.h> already pulled in the kernel's
+ * own ion.h (the legacy ABI on 4.9 kernels), the libion copy is skipped
+ * below to avoid redefinitions.
  */
 #include <stddef.h>
 #include <stdint.h>
@@ -25,7 +27,15 @@
 #include <linux/dma-buf.h>
 #else
 #define MARKW_ION_ABI2 0
+/* On pre-4.12 kernels the generated <linux/msm_ion.h> pulled in above
+ * already includes the kernel's own <linux/ion.h> (guard
+ * _UAPI_LINUX_ION_H) -- the same legacy ABI libion's copy describes.
+ * Including the libion copy too redefines ion_heap_type and the ion_*
+ * structs, so only use it as a fallback when the kernel header did
+ * not come in through <linux/msm_ion.h>. */
+#ifndef _UAPI_LINUX_ION_H
 #include <linux/ion.h>
+#endif
 #endif
 
 /* Names used by older QCOM sources; both kernels have the same values. */
