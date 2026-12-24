@@ -108,10 +108,10 @@ static void load_zram_properties() {
 }
 
 static void load_performance_properties() {
-    property_override("debug.sf.disable_backpressure", "0");
-    property_override("debug.sf.enable_gl_backpressure", "1");
+    /* Keep the LOS20 default: backpressure can skip a commit while the
+     * previous frame is still pending. */
+    property_override("debug.sf.enable_gl_backpressure", "0");
     property_override("debug.hwui.renderer", "skiagl");
-    property_override("renderthread.skia.reduceopstasksplitting", "true");
     property_override("persist.traced.enable", "0");
 }
 
