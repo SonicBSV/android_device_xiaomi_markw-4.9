@@ -1,76 +1,79 @@
 /*
- * Copyright (C) 2021-2022 The LineageOS Project
+ * Copyright (C) 2021-2024 The LineageOS Project
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #include "Utils.h"
 
-#define LOG_TAG "android.hardware.light-service.xiaomi"
-
-#include <android-base/file.h>
 #include <android-base/logging.h>
-#include <unistd.h>
-
-using ::android::base::ReadFileToString;
-using ::android::base::WriteStringToFile;
+#include <fstream>
 
 namespace aidl {
 namespace android {
 namespace hardware {
 namespace light {
 
-bool fileWriteable(const std::string& file) {
-    return !access(file.c_str(), W_OK);
-}
+rgb::rgb() : red(0), green(0), blue(0) {}
 
-bool readFromFile(const std::string& file, std::string *content) {
-    return ReadFileToString(file, content, true);
-}
+rgb::rgb(uint32_t color) : red(0), green(0), blue(0) {
+    uint8_t a = (color >> 24) & 0xFF;
+    uint8_t r = (color >> 16) & 0xFF;
+    uint8_t g = (color >> 8) & 0xFF;
+    uint8_t b = color & 0xFF;
 
-bool readFromFile(const std::string& file, uint32_t *content) {
-    std::string content_str;
-    if (readFromFile(file, &content_str))
-        *content = std::stoi(content_str);
-    else
-        return false;
-    return true;
-}
-
-bool writeToFile(const std::string& file, std::string content) {
-    return WriteStringToFile(content, file);
-}
-
-bool writeToFile(const std::string& file, uint32_t content) {
-    return writeToFile(file, std::to_string(content));
-}
-
-rgb::rgb(uint32_t color) {
-    // Extract brightness from AARRGGBB.
-    uint8_t alpha = (color >> 24) & 0xFF;
-
-    // Retrieve each of the RGB colors
-    red = (color >> 16) & 0xFF;
-    green = (color >> 8) & 0xFF;
-    blue = color & 0xFF;
-
-    // Scale RGB colors if a brightness has been applied by the user
-    if (alpha > 0 && alpha < 255) {
-        red = red * alpha / 0xFF;
-        green = green * alpha / 0xFF;
-        blue = blue * alpha / 0xFF;
+    if (a > 0 && a < 0xFF) {
+        r = static_cast<uint8_t>((static_cast<uint32_t>(r) * a) / 0xFF);
+        g = static_cast<uint8_t>((static_cast<uint32_t>(g) * a) / 0xFF);
+        b = static_cast<uint8_t>((static_cast<uint32_t>(b) * a) / 0xFF);
     }
+
+    red = r;
+    green = g;
+    blue = b;
 }
 
-bool rgb::isLit() {
-    return !!red || !!green || !!blue;
+bool rgb::isLit() const {
+    return red || green || blue;
 }
 
-uint8_t rgb::toBrightness() {
-    return (77 * red + 150 * green + 29 * blue) >> 8;
+static constexpr uint8_t kRw = 77;
+static constexpr uint8_t kGw = 150;
+static constexpr uint8_t kBw = 29;
+
+uint8_t rgb::toBrightness() const {
+    return static_cast<uint8_t>((kRw * red + kGw * green + kBw * blue) >> 8);
 }
 
-} // namespace light
-} // namespace hardware
-} // namespace android
-} // namespace aidl
+uint32_t scaleBrightness(uint8_t brightness, uint32_t maxBrightness) {
+    return (static_cast<uint32_t>(brightness) * maxBrightness) / 0xFF;
+}
+
+template <typename T>
+bool readFromFile(const std::string& path, T& value) {
+    std::ifstream file(path);
+    if (!file.is_open()) return false;
+    file >> value;
+    return file.good() || file.eof();
+}
+
+template <typename T>
+bool writeToFile(const std::string& path, const T& value) {
+    std::ofstream file(path);
+    if (!file.is_open()) {
+        LOG(ERROR) << "Failed to open: " << path;
+        return false;
+    }
+    file << value;
+    return !file.fail();
+}
+
+template bool readFromFile<uint32_t>(const std::string&, uint32_t&);
+template bool writeToFile<uint32_t>(const std::string&, const uint32_t&);
+template bool writeToFile<int>(const std::string&, const int&);
+template bool writeToFile<std::string>(const std::string&, const std::string&);
+
+}  // namespace light
+}  // namespace hardware
+}  // namespace android
+}  // namespace aidl

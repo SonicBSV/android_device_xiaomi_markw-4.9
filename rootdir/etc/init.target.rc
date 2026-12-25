@@ -25,16 +25,15 @@
 # OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
 # IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
-#
+
 on early-init
+    # Кратковременный sched boost только на время загрузки
     write /proc/sys/kernel/sched_boost 1
 
 on fs
     wait /dev/block/platform/soc/${ro.boot.bootdevice}
     symlink /dev/block/platform/soc/${ro.boot.bootdevice} /dev/block/bootdevice
     mount_all /vendor/etc/fstab.qcom
-    # GnssConfiguration doesn't actually look at gps.conf, just the debug file
-    mount none /vendor/etc/gps.conf /system/etc/gps_debug.conf bind
 
     chown root system /mnt/vendor/persist
     chmod 0771 /mnt/vendor/persist
@@ -56,33 +55,46 @@ on early-boot
     chmod 0664 /mnt/vendor/persist/sensors/sensors_settings
 
 on init
-    write /dev/stune/foreground/schedtune.sched_boost_no_override 1
-    write /dev/stune/top-app/schedtune.sched_boost_no_override 1
-    write /dev/stune/schedtune.colocate 0
-    write /dev/stune/background/schedtune.colocate 0
-    write /dev/stune/foreground/schedtune.colocate 0
-    write /dev/stune/top-app/schedtune.colocate 1
     write /sys/module/qpnp_rtc/parameters/poweron_alarm 1
 
 on post-fs
-    # set RLIMIT_MEMLOCK to 64MB
     setrlimit 8 67108864 67108864
+
+    # ═══════════════════════════════════════════════════════════════
+    # СТАРТ КРИПТОГРАФИИ ДЛЯ FBE V1 (ДО post-fs-data!)
+    # ═══════════════════════════════════════════════════════════════
+    # 1. Запускаем демон доверенной зоны (QSEECOM)
     start vendor.qseecomd
+    
+    # 2. Блокируем дальнейший init, пока QSEECOMD не зарегистрирует слушателей ключей
     wait_for_prop vendor.sys.listeners.registered true
+    
+    # 3. Принудительно стартуем Keymaster 3.0 и Gatekeeper 1.0 на этапе post-fs.
+    #    Это гарантирует, что к моменту старта vold (в post-fs-data) они будут
+    #    полностью готовы отдавать ключи FBE.
+    start vendor.keymaster-3-0
+    start vendor.gatekeeper-1-0
+
     write /dev/ipa 1
 
+    # ═══════════════════════════════════════════════════════════════
+    # VM TUNING — Ядро 4.9, 3GB ОЗУ (без параметров из будущих ядер)
+    # ═══════════════════════════════════════════════════════════════
+    write /proc/sys/vm/page-cluster 0
+    write /proc/sys/vm/dirty_background_ratio 5
+    write /proc/sys/vm/dirty_ratio 15
+    write /proc/sys/vm/dirty_expire_centisecs 3000
+    write /proc/sys/vm/dirty_writeback_centisecs 1500
+    write /proc/sys/vm/vfs_cache_pressure 80
+    write /proc/sys/vm/min_free_kbytes 12288
+    write /proc/sys/vm/extra_free_kbytes 4096
+    write /proc/sys/vm/watermark_scale_factor 50
+    write /proc/sys/vm/laptop_mode 0
+
 on post-fs-data
-#Create folder for mm-qcamera-daemon
-mkdir /data/vendor/qcam/ 0770 camera camera
+    mkdir /data/vendor/qcam/ 0770 camera camera
 
-#start camera server as daemon
-#service vendor.qcamerasvr /vendor/bin/mm-qcamera-daemon
-#    class late_start
-#    user camera
-#    group camera system inet input graphics
-#    task_profiles ServiceCapacityLow
-
-#Start up peripheral manager
+# Peripheral manager
 service vendor.per_mgr /vendor/bin/pm-service
     class core
     user system
@@ -105,10 +117,10 @@ on property:sys.shutdown.requested=*
     stop vendor.ims_rtp_daemon
 
 service vendor.qseecomd /vendor/bin/qseecomd
-   class core
-   user root
-   group root
-   task_profiles ServiceCapacityLow
+    class core
+    user root
+    group root
+    task_profiles ServiceCapacityLow
 
 service thermal-engine /vendor/bin/thermal-engine
     class main
@@ -122,73 +134,49 @@ service thermal-engine /vendor/bin/thermal-engine
 on property:sys.boot_completed=1
     restart thermal-engine
 
-service vendor.wcnss-service /vendor/bin/wcnss_service
+service wcnss-service /vendor/bin/wcnss_service
     class main
     user system
     group system wifi radio
     oneshot
     task_profiles ServiceCapacityLow
 
-on property:init.svc.surfaceflinger=stopped
-    stop ppd
-
-on property:init.svc.surfaceflinger=running
-    start ppd
-
-on property:init.svc.surfaceflinger=restarting
-    stop ppd
-
-on property:init.svc.zygote=stopped
-    stop ppd
-
-on property:init.svc.zygote=running
-    start ppd
-
-on property:init.svc.zygote=restarting
-    stop ppd
-
 service vendor.hvdcp_opti /vendor/bin/hvdcp_opti
     class main
     user root
     group system wakelock
 
-on charger
+on property:init.svc.vendor.charger=running
     write /sys/devices/system/cpu/cpu2/online 0
     write /sys/devices/system/cpu/cpu3/online 0
     write /sys/module/lpm_levels/parameters/sleep_disabled 0
-    setprop sys.usb.configfs 1
-    setprop persist.sys.usb.config mass_storage
     start vendor.hvdcp_opti
     start vendor.power_off_alarm
-    restart thermal-engine
+    start thermal-engine
 
 on boot
-    # Add a cpuset for the camera daemon
-    mkdir /dev/cpuset/camera-daemon 0750 cameraserver cameraserver
-    write /dev/cpuset/camera-daemon/cpus 0-7
-    write /dev/cpuset/camera-daemon/mems 0
-    chown cameraserver cameraserver /dev/cpuset/camera-daemon/tasks
-    chmod 0660 /dev/cpuset/camera-daemon/tasks
-    chown system system /sys/kernel/hbtp/display_pwr
-
-# access permission for wlan
+    # Разрешаем изменять инпут буст системе (владелец root для perf-hal-2-2)
+    chown root system /sys/module/cpu_boost/parameters/input_boost_freq
+    chown root system /sys/module/cpu_boost/parameters/input_boost_ms
+    chmod 0664 /sys/module/cpu_boost/parameters/input_boost_freq
+    chmod 0664 /sys/module/cpu_boost/parameters/input_boost_ms
+    chown root system /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+    chmod 0664 /sys/devices/system/cpu/cpufreq/policy0/scaling_min_freq
+    
+    # Права для cpuset
+    mkdir /dev/cpuset/top-app
+    chown system system /dev/cpuset/top-app
+    chown system system /dev/cpuset/top-app/tasks
+    chmod 0664 /dev/cpuset/top-app/tasks
+    
     chown system system /mnt/vendor/persist/WCNSS_qcom_wlan_nv.bin
 
-#USB controller configuration
-    write /sys/module/g_android/parameters/mtp_tx_req_len 131072
-    write /sys/module/g_android/parameters/mtp_rx_req_len 131072
-    write /sys/class/android_usb/android0/f_rndis_qc/rndis_transports BAM2BAM_IPA
-    setprop sys.usb.rndis.func.name "rndis_bam"
-    setprop sys.usb.rmnet.func.name "rmnet_bam"
-    setprop sys.usb.rmnet.inst.name "rmnet"
-    setprop sys.usb.dpl.inst.name "dpl"
-
-service ppd /vendor/bin/mm-pp-dpps
-    class late_start
-    user system
-    group system graphics
-    socket pps stream 0660 system system
-    disabled
+    # USB controller configuration
+    setprop vendor.usb.rndis.func.name "rndis"
+    setprop vendor.usb.rmnet.func.name "rmnet_bam"
+    setprop vendor.usb.rmnet.inst.name "rmnet_bam_dmux"
+    setprop vendor.usb.dpl.inst.name "dpl_bam_dmux"
+    setprop vendor.usb.qdss.inst.name "qdss"
 
 service vendor-sensor-sh /vendor/bin/init.qcom.sensors.sh
     class core
@@ -199,33 +187,8 @@ service vendor.sensors.qti /vendor/bin/sensors.qti
     class core
     user system
     group system
-    disabled
+    task_profiles ServiceCapacityLow
 
-# UClamp tunings
-on boot
-    write /proc/sys/kernel/sched_util_clamp_min_rt_default 96
-    write /proc/sys/kernel/sched_util_clamp_min 128
-
-    # top-app
-    write /dev/cpuset/top-app/uclamp.max max
-    write /dev/cpuset/top-app/uclamp.min 20
-    write /dev/cpuset/top-app/uclamp.boosted 1
-    write /dev/cpuset/top-app/uclamp.latency_sensitive 1
-
-    # foreground
-    write /dev/cpuset/foreground/uclamp.max 50
-    write /dev/cpuset/foreground/uclamp.min 20
-    write /dev/cpuset/foreground/uclamp.boosted 0
-    write /dev/cpuset/foreground/uclamp.latency_sensitive 0
-
-    # background
-    write /dev/cpuset/background/uclamp.max max
-    write /dev/cpuset/background/uclamp.min 20
-    write /dev/cpuset/background/uclamp.boosted 0
-    write /dev/cpuset/background/uclamp.latency_sensitive 0
-
-    # system-background
-    write /dev/cpuset/system-background/uclamp.max 50
-    write /dev/cpuset/system-background/uclamp.min 10
-    write /dev/cpuset/system-background/uclamp.boosted 0
-    write /dev/cpuset/system-background/uclamp.latency_sensitive 0
+# USB product string
+on property:ro.product.vendor.model=*
+    setprop vendor.usb.product_string ${ro.product.vendor.model}

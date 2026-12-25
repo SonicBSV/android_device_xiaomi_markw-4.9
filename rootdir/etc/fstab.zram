@@ -1,7 +1,3 @@
-# ZRAM swap for 3GB LPDDR3 / eMMC, kernel 4.9
-#
-# zramsize is in bytes (1.5 GiB). max_comp_streams is passed through the
-# fs_mgr zram option so it is applied before swapon.  Use Qualcomm's high
-# zram priority; this also keeps the post-boot fallback configuration aligned.
-# Kernel 4.9 has no zram writeback, so zram_backingdev_size is not set.
-/dev/block/zram0 none swap defaults zramsize=1610612736,max_comp_streams=4,swapprio=32758
+# ZRAM для 3GB LPDDR3, ядро 4.9
+# max_comp_streams задаётся через sysfs в init.qcom.rc, не через fstab
+/dev/block/zram0 none swap defaults zramsize=1610612736,swapprio=32758

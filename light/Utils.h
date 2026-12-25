@@ -1,11 +1,12 @@
 /*
- * Copyright (C) 2021-2022 The LineageOS Project
+ * Copyright (C) 2021-2024 The LineageOS Project
  *
  * SPDX-License-Identifier: Apache-2.0
  */
 
 #pragma once
 
+#include <cstdint>
 #include <string>
 
 namespace aidl {
@@ -13,25 +14,37 @@ namespace android {
 namespace hardware {
 namespace light {
 
-typedef struct rgb {
-    rgb(uint8_t r, uint8_t g, uint8_t b) : red(r), green(g), blue(b) {};
-    rgb(uint32_t color);
-    rgb() : red(0), green(0), blue(0) {};
+enum class LightMode : uint8_t {
+    STATIC = 0,
+    BREATH = 1,
+};
 
+struct BlinkConfig {
+    int32_t onMs = 0;
+    int32_t offMs = 0;
+    bool valid() const { return onMs > 0 && offMs > 0; }
+};
+
+struct rgb {
     uint8_t red;
     uint8_t green;
     uint8_t blue;
 
-    bool isLit();
-    uint8_t toBrightness();
-} rgb_t;
+    rgb();
+    explicit rgb(uint32_t color);
+    bool isLit() const;
+    uint8_t toBrightness() const;
+};
 
-bool fileWriteable(const std::string& file);
-bool readFromFile(const std::string& file, std::string *content);
-bool readFromFile(const std::string& file, uint32_t *content);
-bool writeToFile(const std::string& file, uint32_t content);
+uint32_t scaleBrightness(uint8_t brightness, uint32_t maxBrightness);
 
-} // namespace light
-} // namespace hardware
-} // namespace android
-} // namespace aidl
+template <typename T>
+bool readFromFile(const std::string& path, T& value);
+
+template <typename T>
+bool writeToFile(const std::string& path, const T& value);
+
+}  // namespace light
+}  // namespace hardware
+}  // namespace android
+}  // namespace aidl

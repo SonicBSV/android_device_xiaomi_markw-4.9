@@ -44,7 +44,7 @@ int main() {
         ALOGI("is_goodix has set to true! Workarounds for goodix are getting enabled.");
     }
 
-    if (!android::base::WriteStringToFile("disable", "/sys/devices/soc/soc:fpc1020/compatible_all", true)) {
+    if (!android::base::WriteStringToFile("disable", "/sys/devices/platform/soc/soc:fpc1020/compatible_all", true)) {
         ALOGE("Failed to reset fpc1020 driver.");
     }
 

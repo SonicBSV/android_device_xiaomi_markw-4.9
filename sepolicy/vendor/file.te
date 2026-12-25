@@ -16,10 +16,7 @@ type rild_file, file_type, vendor_file_type;
 
 # Touchscreen
 type proc_gesture, fs_type, sysfs_type, proc_type;
+type proc_touchpanel, fs_type, proc_type;
 
 # XiaomiParts
-type sysfs_hgain, sysfs_type, fs_type;
-type sysfs_mgain, sysfs_type, fs_type;
-type sysfs_sgain, sysfs_type, fs_type;
 type sysfs_torch, sysfs_type, fs_type;
-type kcal_dev, sysfs_type, fs_type;

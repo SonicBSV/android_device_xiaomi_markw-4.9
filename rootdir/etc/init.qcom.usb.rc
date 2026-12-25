@@ -25,7 +25,7 @@
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #
 
-on charger
+on property:init.svc.vendor.charger=running
     setprop sys.usb.config mass_storage
 
 on boot

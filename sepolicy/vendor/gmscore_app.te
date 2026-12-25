@@ -1,0 +1,2 @@
+#gms core app
+dontaudit gmscore_app hal_memtrack_hwservice:hwservice_manager { find };
