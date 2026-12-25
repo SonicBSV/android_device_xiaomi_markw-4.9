@@ -68,7 +68,9 @@ static void load_dalvik_properties() {
     property_override("dalvik.vm.heapminfree", "2m");
     property_override("dalvik.vm.heapmaxfree", "8m");
 
-    property_override("dalvik.vm.dex2oat-threads", "4");
+    // 4 потока на бут-компиляцию, 2 на фоновую — иначе UI будет заикаться
+    property_override("dalvik.vm.boot-dex2oat-threads", "4");
+    property_override("dalvik.vm.dex2oat-threads", "2");
     property_override("dalvik.vm.dex2oat64.enabled", "true");
     property_override("dalvik.vm.usejit", "true");
     property_override("dalvik.vm.usejitprofiles", "true");
@@ -79,17 +81,29 @@ static void load_dalvik_properties() {
 static void load_lmk_properties() {
     /*
      * LMKD для 3GB LPDDR3 + eMMC
-     * Ядро 4.9: CONFIG_PSI=y → PSI-based LMKD
+     * Ядро 4.9: CONFIG_PSI=y → PSI-based LMKD.
+     * Пороги смягчены: дефолтный partial stall 70мс слишком агрессивен,
+     * из-за него lmkd убивает SystemUI и даёт «замирания» интерфейса.
      */
     bool psi_enabled = is_psi_available();
 
     if (psi_enabled) {
         property_override("ro.lmk.use_psi", "true");
         property_override("ro.lmk.use_minfree_levels", "false");
-        ALOGI("LMKD: PSI enabled (kernel 4.9)");
+        property_override("ro.lmk.psi_partial_stall_ms", "150");
+        property_override("ro.lmk.psi_complete_stall_ms", "800");
+        property_override("ro.lmk.kill_heaviest_task", "false");
+        property_override("ro.lmk.kill_timeout_ms", "200");
+        property_override("ro.lmk.thrashing_limit", "60");
+        property_override("ro.lmk.thrashing_limit_decay", "20");
+        property_override("ro.lmk.swap_free_low_percentage", "15");
+        property_override("ro.lmk.upgrade_pressure", "120");
+        property_override("ro.lmk.downgrade_pressure", "40");
+        ALOGI("LMKD: PSI enabled (kernel 4.9), softened thresholds");
     } else {
         property_override("ro.lmk.use_psi", "false");
         property_override("ro.lmk.use_minfree_levels", "true");
+        property_override("ro.lmk.minfree", "73728,92160,110592,129024,147456,184320");
         ALOGW("LMKD: PSI not available, fallback to minfree");
     }
 }

@@ -52,26 +52,3 @@ bluetooth.profile.vcp.controller.enabled=false
 # IMS
 # ═══════════════════════════════════════════════════════════════
 ro.telephony.block_binder_thread_on_incoming_calls=false
-
-# ═══════════════════════════════════════════════════════════════
-# LMKD — оптимизировано для 3GB LPDDR3 + eMMC
-# Ядро 4.9: CONFIG_PSI=y → используем PSI-based LMKD
-# ═══════════════════════════════════════════════════════════════
-ro.lmk.use_psi=true
-ro.lmk.use_minfree_levels=false
-ro.lmk.kill_heaviest_task=true
-ro.lmk.kill_timeout_ms=50
-ro.lmk.psi_partial_stall_ms=70
-ro.lmk.psi_complete_stall_ms=500
-ro.lmk.thrashing_limit=30
-ro.lmk.thrashing_limit_decay=10
-ro.lmk.swap_util_max=100
-ro.lmk.swap_free_low_percentage=10
-ro.lmk.upgrade_pressure=100
-ro.lmk.downgrade_pressure=30
-ro.lmk.filecache_min_kb=51200
-ro.lmk.critical_upgrade=false
-ro.lmk.stall_limit_critical=50
-
-ro.lmk.debug=false
-ro.lmk.log_stats=false

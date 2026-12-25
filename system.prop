@@ -15,7 +15,7 @@ ro.config.alarm_vol_steps=25
 # ═══════════════════════════════════════════════════════════════
 # Dexopt — speed-profile для eMMC (Ограничение износа диска)
 # ═══════════════════════════════════════════════════════════════
-dalvik.vm.dex2oat64.enabled=true
+dalvik.vm.image-dex2oat-threads=4
 pm.dexopt.shared=speed
 pm.dexopt.ab-ota=speed-profile
 pm.dexopt.bg-dexopt=speed-profile
@@ -25,20 +25,6 @@ pm.dexopt.install=speed-profile
 pm.dexopt.install-fast=skip
 pm.dexopt.install-bulk=verify
 pm.dexopt.install-bulk-secondary=verify
-
-# Лимиты потоков компиляции (синхронизировано с vendor_init.cpp)
-# Выделяем под компиляцию 4 ядра, оставляя остальные 4 ядра A53 для UI
-dalvik.vm.boot-dex2oat-threads=8
-dalvik.vm.dex2oat-threads=4
-dalvik.vm.image-dex2oat-threads=8
-dalvik.vm.dex2oat-filter=speed-profile
-
-# Настройки JIT-компилятора
-dalvik.vm.usejit=true
-dalvik.vm.usejitprofiles=true
-dalvik.vm.jitinitialsize=64k
-dalvik.vm.jitmaxsize=2m
-dalvik.vm.jitthreshold=10000
 
 # ═══════════════════════════════════════════════════════════════
 # MTE (Memory Tagging Extension — отключено для экономии ОЗУ)
@@ -138,12 +124,12 @@ zygote.critical_window.minute=10
 # ═══════════════════════════════════════════════════════════════
 # Background Services & Memory Trim (Жёсткие лимиты для 3GB ОЗУ)
 # ═══════════════════════════════════════════════════════════════
-ro.sys.fw.bservice_limit=3
-ro.sys.fw.bservice_age=5000
-ro.sys.fw.empty_app_percent=25
-ro.sys.fw.trim_empty_percent=100
-ro.sys.fw.trim_cache_percent=100
-ro.sys.fw.trim_enable_memory=1073741824
+ro.sys.fw.bservice_limit=2
+ro.sys.fw.bservice_age=8000
+ro.sys.fw.empty_app_percent=50
+ro.sys.fw.trim_empty_percent=75
+ro.sys.fw.trim_cache_percent=75
+ro.sys.fw.trim_enable_memory=751619277
 
 # ═══════════════════════════════════════════════════════════════
 # Disable App Freezer & FHA (CONFIG_CGROUP_FREEZER v1 fallback)

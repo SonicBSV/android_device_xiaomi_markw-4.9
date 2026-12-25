@@ -135,8 +135,8 @@
     <!-- Блюр отключён — Adreno 506 не справляется эффективно -->
     <bool name="config_sf_slowBlur">true</bool>
 
-    <!-- Анимация выключения экрана. Отключено для быстроты отклика -->
-    <bool name="config_animateScreenLights">false</bool>
+    <!-- Анимация выключения экрана. -->
+    <bool name="config_animateScreenLights">true</bool>
 
     <!-- TaskSnapshot в 16-бит формате — значительная экономия RAM
          при переключении между приложениями -->
@@ -333,6 +333,7 @@
         <item>"1,1"</item>
         <item>"0,1"</item>
         <item>"7,1"</item>
+        <item>"9,1"</item>
     </string-array>
 
     <!-- Восстановление выбора сети обрабатывается модемом -->
@@ -442,8 +443,6 @@
 
     <!-- Autofill через Google -->
     <string name="config_defaultAutofillService" translatable="false">com.google.android.gms/.autofill.service.AutofillService</string>
-
-    <!-- Датчик цветовой температуры окружения (для white balance) -->
-    <string name="config_displayWhiteBalanceColorTemperatureSensorName">com.google.sensor.color</string>
+    <string name="config_deviceConfiguratorPackageName" translatable="false">com.google.android.gms</string>
 
 </resources>
