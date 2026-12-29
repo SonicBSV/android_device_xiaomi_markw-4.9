@@ -164,6 +164,11 @@ write /sys/module/adreno_idler/parameters/adreno_idler_idlewait 20
 [ -e /sys/class/kgsl/kgsl-3d0/devfreq/governor ] && \
     write_str /sys/class/kgsl/kgsl-3d0/devfreq/governor "msm-adreno-tz"
 
+# The TZ governor keeps the GPU at 133 MHz during short UI animations.
+# Level 0 = 725 MHz while active; the GPU still powers down when idle and
+# the thermal limit (thermal_pwrlevel) takes precedence.
+write /sys/class/kgsl/kgsl-3d0/min_pwrlevel 0
+
 # ═══════════════════════════════════════════════════════════════════════════
 # 9. BUS DCVS (DDR bandwidth)
 # ═══════════════════════════════════════════════════════════════════════════
