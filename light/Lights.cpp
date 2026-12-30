@@ -14,16 +14,9 @@ namespace android {
 namespace hardware {
 namespace light {
 
-static inline int64_t nowMs() {
-    auto n = std::chrono::steady_clock::now();
-    return std::chrono::duration_cast<std::chrono::milliseconds>(n.time_since_epoch()).count();
-}
-
-static constexpr int64_t kDebounceMs = 50;
-
 #define AutoLight(t) HwLight{ .id = static_cast<int32_t>(t), .ordinal = 0, .type = (t) }
 
-Lights::Lights() : mLastApplyMs(0) {
+Lights::Lights() {
     if (mDevices.hasBacklightDevices()) {
         mLights.push_back(AutoLight(LightType::BACKLIGHT));
     }
@@ -82,15 +75,6 @@ ndk::ScopedAStatus Lights::setLightState(int32_t id, const HwLightState& state) 
 }
 
 void Lights::updateCompositeLedLocked() {
-    const bool allOff = ((mLastBattery.color & 0x00FFFFFF) == 0) &&
-                        ((mLastNotification.color & 0x00FFFFFF) == 0) &&
-                        ((mLastAttention.color & 0x00FFFFFF) == 0);
-
-    const int64_t t = nowMs();
-    if (!allOff && (t - mLastApplyMs) < kDebounceMs) {
-        return;
-    }
-    mLastApplyMs = t;
 
     HwLightState chosen{};
     if ((mLastNotification.color & 0x00FFFFFF) != 0) {
@@ -143,6 +127,7 @@ void Lights::blinkWorker() {
     while (mBlinkRunning) {
         if (!mBlinkEnabled) {
             phaseOn = false;
+            lastOn = lastOff = 0;  // restart from the "on" phase next time
             mBlinkCv.wait(lk, [this]() { return !mBlinkRunning || mBlinkEnabled; });
             continue;
         }

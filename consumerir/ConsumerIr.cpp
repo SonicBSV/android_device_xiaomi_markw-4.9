@@ -16,7 +16,9 @@
 
 #define LOG_TAG "ConsumerIrService"
 
+#include <errno.h>
 #include <fcntl.h>
+#include <string.h>
 
 #include <android-base/logging.h>
 
@@ -43,25 +45,30 @@ static hidl_vec<ConsumerIrFreqRange> rangeVec{
 Return<bool> ConsumerIr::transmit(int32_t carrierFreq, const hidl_vec<int32_t>& pattern) {
     size_t len = pattern.size()*4;
     int fd = -1;
-    int rc;
+    ssize_t rc;
     char buffer[4100];
 
-    memset(buffer,0,4100);
+    // 4 bytes of carrier frequency + pattern must fit into the buffer
+    if (pattern.size() > (sizeof(buffer) - 4) / 4) {
+        LOG(ERROR) << "IR pattern is too long: " << pattern.size();
+        return false;
+    }
+
+    memset(buffer, 0, sizeof(buffer));
     memcpy(buffer, &carrierFreq, 4);
     memcpy(buffer+4, pattern.data(), len);
 
     fd = open(IR_PATH, O_RDWR);
     if (fd < 0)
     {
-        LOG(ERROR) << "failed to open " << IR_PATH << ", error: " << fd;
-        return fd;
+        LOG(ERROR) << "failed to open " << IR_PATH << ", error: " << strerror(errno);
+        return false;
     }
 
     rc = write(fd, buffer, len+4);
     close(fd);
-    if (rc == -1)
-        return rc;
-    return 0;
+    // IConsumerIr::transmit returns true on success
+    return rc >= 0;
 }
 
 Return<void> ConsumerIr::getCarrierFreqs(getCarrierFreqs_cb _hidl_cb) {

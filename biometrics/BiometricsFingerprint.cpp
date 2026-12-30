@@ -214,6 +214,12 @@ Return<RequestStatus> BiometricsFingerprint::enumerate()  {
     }
     */
 
+    std::lock_guard<std::mutex> lock(mClientCallbackMutex);
+    if (mClientCallback == nullptr) {
+        ALOGE("enumerate() called before setNotify()");
+        return RequestStatus::SYS_EINVAL;
+    }
+
     for (uint32_t i = 0; i < n; i++) {
         const uint64_t devId = reinterpret_cast<uint64_t>(mDevice);
         const auto& fp = results[i];
