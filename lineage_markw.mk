@@ -47,7 +47,9 @@ PRODUCT_GMS_CLIENTID_BASE := android-xiaomi
 ALPHA_BUILD_TYPE := UNOFFICIAL
 ALPHA_MAINTAINER := SonicBSV
 TARGET_FACE_UNLOCK_SUPPORTED := true
-TARGET_SUPPORTS_QUICK_TAP := true
+#TARGET_INCLUDE_GOOGLE_TELEPHONY := false
+
+WITH_GAPPS := true
 
 # Compact GApps profile for markw's fixed 3 GiB system partition.  AlphaDroid's
 # full profile no longer fits after current Lineage security updates; profile 2

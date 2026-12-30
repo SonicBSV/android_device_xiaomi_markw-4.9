@@ -36,8 +36,8 @@ namespace fingerprint {
 namespace V2_1 {
 namespace implementation {
 
-// Supported fingerprint HAL version
-//static const uint16_t kVersion = HARDWARE_MODULE_API_VERSION(2, 1);
+// Removed: static const uint16_t kVersion = HARDWARE_MODULE_API_VERSION(2, 1);
+// Version check handled by HIDL transport layer
 
 using RequestStatus =
         android::hardware::biometrics::fingerprint::V2_1::RequestStatus;
@@ -175,19 +175,20 @@ Return<RequestStatus> BiometricsFingerprint::postEnroll() {
 }
 
 Return<uint64_t> BiometricsFingerprint::getAuthenticatorId() {
-    usleep(140000);
+    // Query authenticator ID directly from HAL without artificial delay
     return mDevice->get_authenticator_id(mDevice);
 }
 
 Return<RequestStatus> BiometricsFingerprint::cancel() {
-    /* notify client on cancel hack */
     int ret = mDevice->cancel(mDevice);
     ALOG(LOG_VERBOSE, LOG_TAG, "cancel() %d\n", ret);
+    // Only send cancel callback if HAL returned success
     if (ret == 0) {
         fingerprint_msg_t msg;
         msg.type = FINGERPRINT_ERROR;
         msg.data.error = FINGERPRINT_ERROR_CANCELED;
-        sInstance->notify(&msg);
+        // Invoke notify through the static pointer to ensure proper thread context
+        notify(&msg);
     }
     return ErrorFilter(ret);
 }

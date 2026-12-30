@@ -121,5 +121,41 @@
             Id="0x00001301" Enable="true" Target="msm8953"
             Resources="0x40800000, 0x4E0, 0x40800100, 0x4E0, 0x40804000, 0x4E0, 0x40804100, 0x4E0, 0x4280C000, 0x156,
             0x42810000, 0x156, 0x42814000, 0x1E4F"/>
+
+        <!--idle - Power saving mode for screen off state -->
+        <!-- B CPU - above_hispeed_delay 100ms (reduce polling frequency) -->
+        <!-- B CPU - go hispeed load 50 (lower threshold to wake cores) -->
+        <!-- L CPU - above_hispeed_delay 100ms -->
+        <!-- L CPU - go hispeed load 50 -->
+        <!-- CPUBW low power ceil mpbs 500 (reduce bandwidth) -->
+        <!-- CPUBW low power io percent 20 (reduce IO wait time) -->
+        <Config
+            Id="0x00001400" Enable="true" Target="msm8953"
+            Resources="0x41400000, 0x64, 0x41410000, 0x32, 0x41400100, 0x64, 0x41410100, 0x32,
+            0x41810000, 0x1F4, 0x41814000, 0x14"/>
+
+        <!--display off - Deep idle power optimization when display is off -->
+        <!-- B CPU - Cluster min freq ~556 MHz (minimal frequency) -->
+        <!-- L CPU - Cluster min freq ~556 MHz (minimal frequency) -->
+        <!-- B CPU - Cluster max freq ~729 MHz (limited max frequency) -->
+        <!-- L CPU - Cluster max freq ~768 MHz (limited max frequency) -->
+        <!-- CPUBW low power ceil mpbs 250 (minimum bandwidth) -->
+        <!-- CPUBW low power io percent 10 (minimal IO) -->
+        <Config
+            Id="0x00001401" Enable="true" Target="msm8953"
+            Resources="0x40800000, 0x22C, 0x40800100, 0x22C, 0x40804000, 0x2D9, 0x40804100, 0x300,
+            0x41810000, 0xFA, 0x41814000, 0x0A"/>
+
+        <!--ambient - Light display brightness power optimization -->
+        <!-- B CPU - above_hispeed_delay 50ms (balanced response) -->
+        <!-- B CPU - target load 85 (slightly aggressive scaling) -->
+        <!-- L CPU - above_hispeed_delay 50ms -->
+        <!-- L CPU - target load 85 -->
+        <!-- CPUBW low power ceil mpbs 1000 -->
+        <!-- CPUBW low power io percent 40 -->
+        <Config
+            Id="0x00001402" Enable="true" Target="msm8953"
+            Resources="0x41400000, 0x32, 0x41410000, 0x55, 0x41400100, 0x32, 0x41410100, 0x55,
+            0x41810000, 0x3E8, 0x41814000, 0x28"/>
     </Powerhint>
 </HintConfigs>

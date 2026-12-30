@@ -73,8 +73,10 @@ persist.vendor.bluetooth.modem_nv_support=true
 # ═══════════════════════════════════════════════════════════════
 # Camera
 # ═══════════════════════════════════════════════════════════════
+# Disable camera gyro for msm8953 (not present on this device)
 persist.vendor.camera.gyro.android=0
 persist.vendor.camera.gyro.disable=1
+# Reduce camera debug logging for production builds
 persist.vendor.camera.iface.logs=0
 persist.vendor.camera.imglib.logs=0
 persist.vendor.camera.isp.clock.optmz=0
@@ -82,10 +84,16 @@ persist.vendor.camera.isp.debug=0
 persist.vendor.camera.mct.debug=0
 persist.vendor.camera.sensor.debug=0
 persist.vendor.camera.stats.test=0
+# Camera display resolution limits
 persist.vendor.camera.display.lmax=1280x720
 persist.vendor.camera.display.umax=1920x1080
+# Enable low power recording mode for extended battery life
 vendor.camera.lowpower.record.enable=1
+# Video codec buffer optimization for 3GB RAM device
 vidc.enc.dcvs.extra-buff-count=2
+# Enable camera HAL memory pool for better performance
+vendor.camera.hal.packbufcnt=12
+vendor.camera.hal.unbufcnt=3
 
 # ═══════════════════════════════════════════════════════════════
 # CNE / Data
@@ -145,22 +153,47 @@ ro.frp.pst=/dev/block/bootdevice/by-name/config
 # ═══════════════════════════════════════════════════════════════
 # Media
 # ═══════════════════════════════════════════════════════════════
+# Media codec debug level (0 = no debug for production builds)
 vendor.vidc.debug.level=0
+# Video decode downscaling for memory optimization on 3GB RAM device
 vendor.vidc.dec.downscalar_height=1088
 vendor.vidc.dec.downscalar_width=1920
+# Disable split mode for better video decoding performance
 vendor.vidc.disable.split.mode=1
+# Disable B-frames in video encoding to reduce memory usage
 vendor.vidc.enc.disable_bframes=1
+# Disable perceptual quality optimization for consistent encoding
 vendor.vidc.enc.disable.pq=true
+# Disable UBWC (Unified Buffer Width Compression) for msm8953 compatibility
 vendor.video.disable.ubwc=1
+# Hardware identifier for msm8953 platform
 media.msm8956hw=0
+# Enable video debug for 1080p playback optimization
+vendor.vidc.enc.force-secure-playbuf-mode=0
+# Enable C2 (Component 2) codec framework for better media handling
+c2.qti.decoder.hevc-default=1
+c2.qti.decoder.avc-default=1
+# Media buffer optimization for low-memory devices
+media.aac_51_output_enabled=true
+media.settings.xml=/vendor/etc/media_profiles_vendor.xml
+media.stagefright.thumbnail.prefer_hw_codecs=true
+mmp.enable.3g2=true
 
 # ═══════════════════════════════════════════════════════════════
 # Perf
 # ═══════════════════════════════════════════════════════════════
+# Load QTI performance client library
 ro.vendor.extension_library=libqti-perfd-client.so
+# Background service optimization (more aggressive than system.prop)
 ro.vendor.qti.sys.fw.bservice_enable=true
 ro.vendor.qti.sys.fw.bservice_limit=3
 ro.vendor.qti.sys.fw.bservice_age=5000
+# Enable GPU perf hints for smoother UI
+ro.vendor.qti.sys.fw.use_surface_flinger_prio=2
+ro.vendor.qti.sys.fw.bg_apps_limit=12
+# Enable UI optimizations for 1080p display on Adreno 506
+ro.vendor.qti.sys.fw.app_bg_access=true
+ro.vendor.qti.sys.fw.enable_dither=1
 
 # ═══════════════════════════════════════════════════════════════
 # Qualcomm

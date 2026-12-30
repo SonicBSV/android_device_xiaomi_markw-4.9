@@ -181,9 +181,9 @@ PRODUCT_PACKAGES += \
 PRODUCT_PACKAGES += \
     android.hardware.ir@1.0-service.xiaomi_markw
 
-# Disable buffer age (b/74534157)
+# Enable buffer age; disabling it can stall the render thread on markw
 PRODUCT_PROPERTY_OVERRIDES += \
-    debug.hwui.use_buffer_age=false
+    debug.hwui.use_buffer_age=true
 
 # Display
 PRODUCT_PACKAGES += \
