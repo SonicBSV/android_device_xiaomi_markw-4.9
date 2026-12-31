@@ -273,7 +273,7 @@
     <bool name="config_dozeAfterScreenOffByDefault">true</bool>
 
     <!-- Always On Display ДОСТУПЕН (но отключён по умолчанию ниже) -->
-    <bool name="config_dozeAlwaysOnDisplayAvailable">true</bool>
+    <bool name="config_dozeAlwaysOnDisplayAvailable">false</bool>
 
     <!-- AOD ОТКЛЮЧЁН по умолчанию.
          На IPS дисплее markw AOD потребляет значительную мощность
